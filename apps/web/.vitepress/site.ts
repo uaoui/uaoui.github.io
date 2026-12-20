@@ -54,15 +54,15 @@ export const defaultMode: Mode = "dark";
 
 export const profile = {
   name: "Jade",
-  handle: "juyaohui",
+  handle: "uaoui",
   avatar: "/images/avatar01.png",
   role: "前端 / 记录者",
   tagline: "在代码与生活之间，记录一些不想忘记的东西。",
   bio: "白天写前端，晚上折腾博客、拍点照片、打两把游戏。这里放着我的文章、笔记，以及那些一晃而过的日子。",
   location: "China",
   since: 2022,
-  github: "https://github.com/juyaohui",
-  siteUrl: "https://juyaohui.github.io/",
+  github: "https://github.com/uaoui",
+  siteUrl: "https://uaoui.github.io/",
 };
 
 export interface CategoryMeta {
@@ -123,6 +123,6 @@ export const nav = [
 ];
 
 export const social = [
-  { text: "GitHub", link: "https://github.com/juyaohui" },
+  { text: "GitHub", link: "https://github.com/uaoui" },
   { text: "RSS", link: "/feed.xml" },
 ];

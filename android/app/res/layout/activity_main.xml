@@ -337,7 +337,7 @@
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_soft"
                         android:gravity="center"
-                        android:text="打开个人主页  juyaohui.github.io  ↗"
+                        android:text="打开个人主页  uaoui.github.io  ↗"
                         android:textColor="@color/accent"
                         android:textSize="13sp" />
 

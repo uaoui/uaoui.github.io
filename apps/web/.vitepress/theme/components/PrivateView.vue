@@ -114,7 +114,7 @@ async function unlock(doc: PrivateDoc | null = selected.value) {
     return;
   }
   if (!globalThis.crypto?.subtle) {
-    error.value = "当前页面不是 HTTPS，浏览器不提供解密能力；请用 https://juyaohui.github.io/private/ 打开";
+    error.value = "当前页面不是 HTTPS，浏览器不提供解密能力；请用 https://uaoui.github.io/private/ 打开";
     return;
   }
   loading.value = true;
@@ -212,7 +212,7 @@ onMounted(() => {
 
     <div v-if="insecure" class="private-warning">
       当前页面不是 HTTPS，浏览器禁用了 WebCrypto，无法解密私密文档。
-      请用 <strong>https://juyaohui.github.io/private/</strong> 打开。
+      请用 <strong>https://uaoui.github.io/private/</strong> 打开。
     </div>
 
     <div v-if="listLoading" class="private-empty">正在读取文档列表…</div>

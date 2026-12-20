@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | ![Aurora](docs/preview/aurora.jpg) | ![Paper](docs/preview/paper.jpg) | ![Mono](docs/preview/mono.jpg) |
 
-在线地址：<https://juyaohui.github.io/>
+在线地址：<https://uaoui.github.io/>
 
 ---
 
@@ -166,8 +166,8 @@ Jade 的电脑 · 手机同步服务
 - 支持插入图片（自动压缩到长边 1600px），同步后网页文章直接渲染
 - App 内扫码配对（扫电脑 `/pair` 二维码），也可以手动输入 IP + 配对码
 - 一键同步到电脑，电脑自动 commit/push，Pages 自动更新
-- 同步页有「打开个人主页」按钮，直接跳到 <https://juyaohui.github.io/>
-- 下载：<https://juyaohui.github.io/downloads/suiji-1.0.apk>
+- 同步页有「打开个人主页」按钮，直接跳到 <https://uaoui.github.io/>
+- 下载：<https://uaoui.github.io/downloads/suiji-1.0.apk>
 
 源码在 `android/`，说明见 [android/README.md](android/README.md)。重新打包：
 
@@ -186,7 +186,7 @@ cd android
 {
   "name": "Jade 的电脑",
   "port": 5178,
-  "siteUrl": "https://juyaohui.github.io/",
+  "siteUrl": "https://uaoui.github.io/",
   "git": { "enabled": true, "remote": "origin", "branch": "master", "push": true }
 }
 ```
@@ -206,7 +206,7 @@ cd android
 ```bash
 pnpm deploy
 # 或指定仓库 / token 文件
-pnpm deploy -- --repo juyaohui/juyaohui.github.io --token-file D:/token.txt
+pnpm deploy -- --repo uaoui/uaoui.github.io --token-file D:/token.txt
 ```
 
 脚本会：校验 token → 建库（若不存在）→ 启用 Pages（Actions 构建）→ 以正确 `BASE_PATH` 构建 → 提交并强制推送 → 等待 Actions 完成 → 打印线上地址。
@@ -223,7 +223,7 @@ git push -u origin master
 
 然后在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。`.github/workflows/deploy.yml` 会自动识别用户站（`*.github.io`，base `/`）和项目站（base `/<repo>/`）。
 
-> 仓库如果是 `juyaohui.github.io`，地址就是 <https://juyaohui.github.io/>；否则是 `https://juyaohui.github.io/<repo>/`。
+> 仓库如果是 `uaoui.github.io`，地址就是 <https://uaoui.github.io/>；否则是 `https://uaoui.github.io/<repo>/`。
 
 ## 常用命令
 

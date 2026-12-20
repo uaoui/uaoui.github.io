@@ -1,8 +1,8 @@
 # 随记（Suiji）· Android App
 
-手机本地记笔记，电脑开着的时候一键同步到 `juyaohui.github.io` 背后的那台电脑。原生 Java，不依赖 Gradle / Android Studio，安装包约 622 KB。
+手机本地记笔记，电脑开着的时候一键同步到 `uaoui.github.io` 背后的那台电脑。原生 Java，不依赖 Gradle / Android Studio，安装包约 622 KB。
 
-- 安装包：`suiji-1.0.apk`（也可从 <https://juyaohui.github.io/sync/> 下载）
+- 安装包：`suiji-1.0.apk`（也可从 <https://uaoui.github.io/sync/> 下载）
 - 包名：`com.juyao.suiji`　版本：1.0（versionCode 1）
 - 兼容：Android 7.0+（minSdk 24，targetSdk 34）
 - 权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`CAMERA`
@@ -35,12 +35,12 @@
 - 电脑离线时笔记留在本地，下次再同步；App 不做后台常驻
 
 **其他**
-- 同步面板里「打开个人主页」直接跳到 <https://juyaohui.github.io/>
+- 同步面板里「打开个人主页」直接跳到 <https://uaoui.github.io/>
 - 没有账号、没有广告、没有云；数据只在手机和你的电脑上
 
 ## 怎么用
 
-1. 手机浏览器打开 <https://juyaohui.github.io/sync/>，点「下载随记 APK」，或把 `suiji-1.0.apk` 传到手机安装。
+1. 手机浏览器打开 <https://uaoui.github.io/sync/>，点「下载随记 APK」，或把 `suiji-1.0.apk` 传到手机安装。
 2. 电脑上运行：
 
    ```powershell

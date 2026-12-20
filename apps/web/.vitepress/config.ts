@@ -30,7 +30,7 @@ export default defineConfig({
   lastUpdated: false,
   ignoreDeadLinks: true,
   sitemap: {
-    hostname: process.env.SITE_ORIGIN ?? "https://juyaohui.github.io",
+    hostname: process.env.SITE_ORIGIN ?? "https://uaoui.github.io",
     transformItems: (items) => items.filter((item) => !/(^|\/)private(\/|$)/.test(item.url)),
   },
   head: [

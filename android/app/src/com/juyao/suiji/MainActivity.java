@@ -31,7 +31,7 @@ import java.util.TimeZone;
 public class MainActivity extends Activity {
     private static final int REQ_EDIT = 1;
     private static final int REQ_SCAN = 2;
-    private static final String SITE = "https://juyaohui.github.io/";
+    private static final String SITE = "https://uaoui.github.io/";
 
     private NoteStore store;
     private SharedPreferences conn;

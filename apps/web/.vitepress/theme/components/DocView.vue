@@ -91,7 +91,7 @@ const cover = computed(() => post.value?.cover ?? "");
 
 const editUrl = computed(
   () =>
-    `https://github.com/juyaohui/juyaohui.github.io/edit/master/apps/web/src/${relativePath.value}`,
+    `https://github.com/uaoui/uaoui.github.io/edit/master/apps/web/src/${relativePath.value}`,
 );
 
 const isActiveNote = (url: string) => normalize(url) === currentPath.value;

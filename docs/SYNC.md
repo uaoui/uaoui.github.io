@@ -4,7 +4,7 @@
 
 ## 为什么同步面板由电脑提供
 
-公开主页是 `https://juyaohui.github.io/`。浏览器有一条硬性规则：**HTTPS 页面不能请求局域网里的 HTTP 接口**（mixed content）。因此：
+公开主页是 `https://uaoui.github.io/`。浏览器有一条硬性规则：**HTTPS 页面不能请求局域网里的 HTTP 接口**（mixed content）。因此：
 
 - 公开站点的 `/sync/` 只做说明与入口，检测不到电脑端 API；
 - 电脑端 `pnpm sync` 会把**构建好的站点**一起托管在 `http://<电脑IP>:5178/`；

@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /private/
 Allow: /
 
-Sitemap: https://juyaohui.github.io/sitemap.xml
+Sitemap: https://uaoui.github.io/sitemap.xml

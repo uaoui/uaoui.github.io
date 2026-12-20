@@ -2,7 +2,7 @@
 /**
  * Publish this repository to GitHub and turn on GitHub Pages (Actions build).
  *
- *   pnpm deploy -- --token-file .secrets/github.token --repo juyaohui/juyaohui.github.io
+ *   pnpm deploy -- --token-file .secrets/github.token --repo uaoui/uaoui.github.io
  *
  * The token is read from (first match):
  *   --token-file <path>  |  GITHUB_TOKEN env  |  .secrets/github.token
@@ -22,7 +22,7 @@ const readArg = (name, fallback) => {
 };
 
 const tokenFile = readArg("token-file", path.join(".secrets", "github.token"));
-const repoArg = readArg("repo", "juyaohui/juyaohui.github.io");
+const repoArg = readArg("repo", "uaoui/uaoui.github.io");
 const branch = readArg("branch", "master");
 const skipWait = args.includes("--no-wait");
 
