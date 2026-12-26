@@ -1,26 +1,34 @@
-node_modules/
-.pnpm-store/
-dist/
-apps/web/.vitepress/dist/
-apps/web/.vitepress/cache/
-apps/relay/.relay/
-.secrets/
-.sync/
+# Logs
+logs
 *.log
-.DS_Store
-Thumbs.db
-.idea/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-screenshots/
-tmp/
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
-# Private document plaintext (only ciphertext under apps/web/src/public/private is committed)
-private-src/
+# LAN phone sync: credentials, paired devices and local-only essays
+.secrets/
+relay/.relay/
+private-sync/
+.reference-uaoui/
 
-# Android app build artifacts (source + published APK under apps/web are tracked)
-android/build/
-android/libs/
-android/signing/
-android/*.apk
-android/*.apk.idsig
+# Local browser acceptance: contains private journal titles and unlocked screenshots
+scripts/verify.mjs
+verification/

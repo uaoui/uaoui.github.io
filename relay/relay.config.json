@@ -1,0 +1,11 @@
+{
+  "name": "MORI 的电脑",
+  "port": 5178,
+  "siteUrl": "https://uaoui.github.io/",
+  "git": {
+    "enabled": true,
+    "remote": "origin",
+    "branch": "master",
+    "push": true
+  }
+}

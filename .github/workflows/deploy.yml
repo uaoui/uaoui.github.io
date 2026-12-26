@@ -21,29 +21,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+          cache: npm
 
       - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Resolve base path
-        run: |
-          if [[ "${GITHUB_REPOSITORY#*/}" == *.github.io ]]; then
-            echo "BASE_PATH=/" >> "$GITHUB_ENV"
-          else
-            echo "BASE_PATH=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
-          fi
-          echo "SITE_ORIGIN=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_ENV"
+        run: npm ci
 
       - name: Build
-        run: pnpm --filter @blog/web build
+        run: npm run build
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -51,7 +39,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/web/.vitepress/dist
+          path: dist
 
   deploy:
     needs: build

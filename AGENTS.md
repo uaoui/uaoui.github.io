@@ -1,0 +1,161 @@
+# AGENTS.md · MORI 个人主页 — 助手接手指南
+
+> AI 助手进入本项目时**先读这份**。目标是让你在几分钟内知道：项目是什么、哪些线不能碰、怎么把检查跑起来、东西放在哪。
+> 架构评估、带编号的问题清单与优化路线见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
+> 本文事实于 **2026-12-26** 逐项对照代码核实。之后若改动了相关代码，请同步更新本文。
+
+## 1. 项目是什么
+
+Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯静态托管；同一仓库里附带一个**局域网同步服务**。由三个可以独立替换的平面组成：
+
+| 平面 | 代码位置 | 信任边界 | 做什么 |
+|---|---|---|---|
+| 公开站点 | `src/`（密文数据除外） | 全部公开 | 首页（最新 5 篇）、全部文档、文章页、时间轴、全文搜索 |
+| 加密私人空间 | `src/lib/crypto.ts`、`src/data/encrypted.ts`、`public/private-assets/` | 密文公开下发，密钥只存在于浏览器内存 | 主人输入密码后本地解密 12 篇随笔和 13 张图片 |
+| 局域网 relay | `relay/`、`src/pages/SyncPage.tsx` | 仅局域网 + 配对令牌 | 手机写、电脑收：落盘到 `content/` 或 `private-sync/`，可选 git 提交 |
+
+内容规模：25 篇公开文档（12 篇文章 + 13 篇笔记），全部来自 `content/`。
+
+**尚未实现、不要当成已有功能**：真实账号、云端跨设备同步、密码找回、可用的"单篇加密文档"。公开站点已配置 GitHub Actions → GitHub Pages，推送到 `master` 自动发布。
+
+## 2. 文档地图
+
+| 文档 | 用途 | 什么时候读 | 注意 |
+|---|---|---|---|
+| `AGENTS.md` | 本文件，接手入口 | 每次开始前 | — |
+| `ARCHITECTURE.md` | 架构评估、问题清单（带编号）、优化路线、扩展操作指南 | 要改结构、要判断"为什么这样写"、要排期 | 事实以代码为准 |
+| `README.md` | 使用说明：运行、功能、隐私边界、主要文件 | 要了解功能怎么用 | 有 3 处与代码不符，见 §7 |
+| `DESIGN.md` | 产品与视觉方案、安全模型、部署方案、云端接口合同 | 涉及产品、安全、部署 | 有 3 处与代码不符，见 §7 |
+| `CREDITS.md` | 图片、字体、图标、参考实现的来源与许可 | 要替换或新增素材 | — |
+| `info.md` | 脚手架生成时的输出 | 可不读 | 版本号已过时 |
+| `content/notes/*.md` | **不是项目文档**，是主人的公开笔记（站点内容） | 不要当说明来读 | — |
+| `verification/*.jpg` | 冒烟验收的截图输出 | 可不读 | 含私人空间截图，不要提交 |
+| `../backend-requirements.md` | 云端后端 API 合同（在项目根之外） | 做云端同步时 | 未接入前端 |
+
+文档与代码冲突时**以代码为准**，并顺手修正文档。
+
+## 3. 不能碰的线
+
+1. **私人明文**：`../local-private/`、`../reference-blog/private-src/`、`.secrets/`、`relay/.relay/`、`private-sync/` 一律不读、不打印、不提交、不复制进项目。`../local-private/generated/` 里有两个 `.backup`，来源不明，同样不要打开。
+2. **主人密码**只由主人在本机通过 `OWNER_PASSWORD` 环境变量临时提供。不要索要、记录、写进代码或文档，也不要尝试离线破解密文。
+3. `public/private-assets/` 的名字有误导性：它在 `public/` 下，**会原样发布**。里面只能放密文（`manifest.json`）。
+4. **生成物不要手改**：`src/data/public-documents.ts`（由 `content/` 生成）、`src/data/encrypted.ts` 与 `public/private-assets/manifest.json`（由加密脚本生成）、`dist/`、`verification/`。
+5. `src/lib/sync-protocol.ts` 是前端与 relay **共用**的线协议。改字段要同时改两端；破坏性变更要提升 `PROTOCOL_VERSION`。
+6. Markdown 渲染必须保持 `rehypeRaw` → `rehypeSanitize` 链路：内容里有原生 HTML，手机同步来的内容也会进入 `content/`。
+7. 手机端（< 768px）**零图片元素、零图片请求**是硬约束，靠条件渲染实现（`src/hooks/use-media-query.ts`），不能改成 CSS 隐藏。
+8. `scripts/migrate-content.mjs` 和 `scripts/encrypt-private.mjs` 会改写 `content/`、图片和密文，并且依赖项目根之外的目录。**不要主动运行**，除非主人明确要求。
+9. 公开仓库为 `uaoui/uaoui.github.io`。S-7、S-8 通过 `.gitignore` 排除 `scripts/verify.mjs` 与 `verification/` 处理：本地验收脚本含私人标题，截图可能含解锁后的私人正文，二者都不得提交。
+
+## 4. 环境与命令
+
+**需要 Node ≥ 22.12**（Vite 7 与 vitest 5 的硬性要求）。`package.json` 目前没有 `engines` 字段，Node 版本过低时的报错极具误导性：
+
+- `npm run lint` → `structuredClone is not defined`
+- `npm run test:sync` → `'node:fs/promises' does not provide an export named 'constants'`
+- `npm run dev` / `npm run build` → Vite 直接拒绝启动
+
+**本机现状（Windows）**：系统 PATH 上的 Node 是 **16.14.2**（`D:\Vue\Node`），没有 nvm / fnm / volta。可用的 Node 24.21.0 在 DSH（DeepSeek 桌面版）的私有运行时里，没有进 PATH：
+
+```bash
+# Git Bash 临时用法（已验证）。DSH 更新后路径可能变化，不是长期方案。
+N="/c/Users/juyao/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin"
+"$N/node.exe" node_modules/eslint/bin/eslint.js .            # 等价于 npm run lint
+"$N/node.exe" node_modules/vitest/vitest.mjs run relay/test   # 等价于 npm run test:sync
+PATH="$N:$PATH" npm run <任意脚本>                              # dev / build / sync …
+```
+
+| 命令 | 作用 | Node 16 能否运行 |
+|---|---|---|
+| `npm run dev` | 开发服务器，端口 3000 | 否 |
+| `npm run build` | `generate:content` → `tsc -b` → `vite build` | 否 |
+| `npm run preview` | 预览 `dist/` | 否 |
+| `npm run generate:content` | `content/` → `src/data/public-documents.ts` | 能 |
+| `npx tsc -b` | 前端类型检查 | 能 |
+| `npm run typecheck:sync` | relay 类型检查 | 能 |
+| `npm run lint` | ESLint | 否 |
+| `npm run test:sync` | relay 单测，共 18 个 | 否 |
+| `npm run sync` | 启动局域网 relay，端口 5178 | 否 |
+| `npm run encrypt:private` | 重新生成私人密文，需要 `OWNER_PASSWORD` | 仅主人本机 |
+| `npm run test:smoke` | Playwright 验收，需要预览服务 + `OWNER_PASSWORD` | 仅主人；**当前已失效**，见 §7 |
+
+Git Bash 的坑：以 `/` 开头的命令参数（如 `/v`、`/images/...`）会被 MSYS 改写成 Windows 路径，需要加 `MSYS_NO_PATHCONV=1`。
+
+## 5. 目录地图
+
+```text
+app/
+├── content/                   公开内容的唯一事实源（Markdown + YAML frontmatter）
+│   ├── posts/<分类>/*.md      kind = 文章；category 缺省取父目录名
+│   └── notes/<组>/*.md        kind = 笔记；分组 → 分类的映射在 scripts/generate-content.mjs 的 noteGroups
+├── public/                    原样拷进 dist/
+│   ├── images/                公开图片：32 个文件，当前只有 8 个被引用
+│   └── private-assets/        ⚠ 名字有误导：全是公开可下载的密文（manifest.json）
+├── src/
+│   ├── App.tsx                路由表：/ · /documents · /docs/:id · /timeline · /sync
+│   ├── pages/                 Home（含主人解锁）· DocumentPage · DocumentsPage · TimelinePage · SyncPage
+│   ├── components/            public-home · private-space · dialogs · markdown-content · article-search
+│   │                          hero-carousel · site-header · site-footer · document-card
+│   │   └── ui/                shadcn 组件 53 个，实际只用 dialog
+│   ├── data/                  ⛔ 生成物：public-documents.ts · encrypted.ts
+│   │                          演示密文：encrypted-document.ts ｜ 手写常量：hero-images.ts · site-links.ts · timeline.ts
+│   ├── content/links/*.ts     页脚链接，放一个文件就自动注册
+│   ├── lib/                   crypto.ts（WebCrypto）· content-loader.ts（按需加载正文）
+│   │                          sync-protocol.ts（⚠ 前后端共用协议）· utils.ts
+│   ├── hooks/                 use-media-query.ts（768px 分界，决定是否渲染图片）
+│   └── types/                 content.ts · site-link.ts
+├── relay/                     局域网同步服务（Fastify 5），独立 tsconfig，用 tsx 直接运行
+│   ├── src/                   server.ts（路由、鉴权、SSE）· content.ts（落盘、冲突）· git.ts
+│   │                          store.ts（状态文件）· config.ts · main.ts
+│   ├── test/                  vitest 单测
+│   └── relay.config.json      名称、端口、siteUrl、git
+├── scripts/
+│   ├── generate-content.mjs   content/ → src/data/public-documents.ts（每次 build 自动执行）
+│   ├── migrate-content.mjs    ⚠ 一次性迁移：读 ../reference-blog，会改写 content/ 与图片
+│   ├── encrypt-private.mjs    ⚠ 读 ../reference-blog 的私人随笔并生成密文；硬性要求 12 篇、13 图
+│   └── verify.mjs             Playwright 冒烟验收，输出截图到 verification/
+├── verification/              verify.mjs 的截图输出
+├── dist/                      构建产物（已被 .gitignore 忽略）
+└── *.md 与各配置文件            见 §2
+```
+
+项目根之外、被脚本或文档引用的目录（`app/` 的上一级）：
+
+```text
+<工作区>/
+├── app/                     ← 本项目
+├── reference-blog/          旧站副本，是 migrate / encrypt 脚本的数据源；其中的 private-src/ 不要读
+├── reference-blog0614/      更早的旧站，首页签名与 bggroup 图片的来源
+├── local-private/           ⛔ 私人随笔与图片的明文原件
+├── backups/                 迁移内容前的完整备份
+├── backend-requirements.md  云端后端 API 合同
+└── verification/            早期截图
+```
+
+## 6. 四条关键数据流
+
+1. **公开内容**：`content/*.md` →（构建时）`scripts/generate-content.mjs` → `publicDocuments[]` 进入主包 → 打开文章时按需加载该 `.md` → 懒加载的 `MarkdownContent` 渲染。搜索在**首次打开搜索框时**加载全部正文并转成纯文本。
+2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD` → 再拉取 `manifest.json`，解密 13 张图片为 Blob URL → 退出时清空状态并撤销 URL。
+3. **手机同步**：手机打开 relay 托管的 `#/sync` → 6 位配对码换令牌 → `POST /api/sync` → relay 校验、写文件 → 重新生成文档索引 → `git add` 指定文件 → 提交、推送 → 通过 SSE 推送进度。
+4. **构建**：`npm run build` = `generate:content` → `tsc -b` → `vite build`（`base: './'`）。
+
+## 7. 已知问题（容易误导你的那些）
+
+1. `scripts/verify.mjs:81` 和 `:200` 点击的"查看更多公开文档"链接已经不存在，冒烟验收会在桌面端第 81 行失败。首页的"更多"现在是悬停下拉（`src/components/public-home.tsx:151`），不会跳转到 `/documents`；从首页去完整列表只能走页脚。
+2. `README.md:5`、`:62` 与 `DESIGN.md:20` 描述的"更多 → `#/documents`"与代码不符；`DESIGN.md:26` 漏了顶栏的"手机同步"图标；`DESIGN.md:31` 说私人随笔"直接展开"，代码是超过 300 字先显示摘要、再进入独立页（`src/components/private-space.tsx:126`）；`README.md:137` 提到的"浏览器内新增私人随笔"功能已被移除。
+3. `relay/relay.config.json:4` 的 `siteUrl` 指向参考站 `https://uaoui.github.io/`，不是主人主页；同步页的"公开主页 ↗"会跳错。
+4. 索引生成器只读 `description`（`scripts/generate-content.mjs:68`），而 12 篇文章用的都是 `excerpt`，手写摘要全部没有生效。
+5. `category: 随笔` 的文章会被生成器**静默排除**；没有 `date` 的文档同样会被静默排除。
+6. **新增私人随笔没有通路**：`scripts/encrypt-private.mjs` 只读 `../reference-blog`，并且硬性要求恰好 12 篇、13 张图（`:80`、`:87`）。手机同步来的"私密随笔"会以**明文**落到 `private-sync/`，不会进入加密包。
+7. 52 个未使用的 shadcn 组件、`DesignDialog`、单篇加密文档（全局只有一个演示密文 `LOCKED_DOCUMENT_PAYLOAD`）都是演示期残留，不要在它们之上继续搭建。
+8. 站点使用根绝对路径（`/images/...`、`/private-assets/...`），只能部署在**域名根**，不能放在 `用户名.github.io/仓库名/` 下。
+
+完整的问题清单、证据与修法见 `ARCHITECTURE.md` §5。
+
+## 8. 交付前检查
+
+- 改了 `content/` → 运行 `npm run generate:content`，确认 `src/data/public-documents.ts` 只发生预期变化。
+- 至少跑通：`npx tsc -b`、`npm run typecheck:sync`、`npm run lint`、`npm run test:sync`。
+- 改了 Markdown 渲染或图片逻辑 → 在 375px 宽度下确认页面里没有 `<img>`。
+- 改了 `src/lib/sync-protocol.ts` → 前端和 relay 一起改，一起测。
+- 改了文档里描述的行为 → 同步更新 `README.md`、`DESIGN.md` 和 `scripts/verify.mjs`。
+- 不要声称"云同步""账号体系""已部署"可用，这些都还没实现。

@@ -1,0 +1,9 @@
+import type { EncryptedPayload } from '@/types/content'
+
+// 保留单篇密码文档的演示密文；当前公开文档均未启用此入口。
+export const LOCKED_DOCUMENT_PAYLOAD: EncryptedPayload = {
+  "version": 1,
+  "salt": "qpktyUZiAAbuvXzFDi9e+g==",
+  "iv": "QtIdY95hz/jz6nBF",
+  "data": "MvsoOTo38w2dVMLGSCQGx3v8sYj+LeYW1qvvbQlcinq6hf8Ijo8RnPeqD1uB0FRVbD96GrxnZsGuIY3x0yUh8esFmicodQ3iiel+IJuQqlhi7RbOlxlBcMcjqFS+NX1i6VV6xKeNfKP78ZiAgPgUT2UJXbeB1KVWzm8aWojG2hl5tCQCS8dyBR5EHtz9ac+eExJMOQxZ8zO6+4ZLBDdBaKDwnSaHZ2QBM9fF2Nowbwqfz4xOxgp0Vd5i5swEWr6j84RQFgDzNOZuEtMkZxzl3TSn6jbzc0rXhZhhOiq2fo3z1JxRS7tdgN4zYxOr8ODdlybt7ghk3XZZ++tB58lgpp8FzfdPnnorbb4O9DtUYJ/dD7IcTdH/M3e+oM8eRIQmc81RFFsgsBOoXSrJ2CuesZNYVqlun9Lcgxk0xpWTGYAYepVwiT5NLNH1sTUW5F/qBM2aRF3bh5HPFSpfEa9tH1DLKrO2YooCFOsk+v5p4tQC3p6IPI1caVbihLjJKskjO5S8qjWfoFIiQErEsx/HcI5udpIY5oIPplWswkBaG92xZMfu1z12e/Fckf7lxv1nAAObKOIk/4OM6JeimTKKuDZOworXeBh7TVmFN2kToqDaDddekEe6Mthl6Hn9SoXhJZ/d8gNJYH4asPHUwhGgt8h09o03VZyFfMtqZ9FzTXiktI+cleYJwNf3oqO2d/2FU6EhYHcApwllVnjGv9SVFKIYSOHf9dgu0RRESWnWBUDL8OjvnjfFY0G9RrMLkUBi//6CaBqUOf7nSxz6A/cCr0XFbG13TbRaKr9wMnA+agsraNE1LS9qdmgaWt+aGrgxfJF51OEHfuXKkYghV9f5eXJ/ZpZJBFkVPb0Y1Uzqv2jYUML2MWlu2fWkwyA4Yz4="
+}
