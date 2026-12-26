@@ -1,3 +1,4 @@
+import { writePrivateAssets } from './lib/private-assets-store.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,5 +91,5 @@ const ownerPayload = { version: 1, salt: salt.toString('base64'), ...encrypt(JSO
 const ownerOutput = `import type { EncryptedPayload } from '@/types/content'\n\n// 仅含密文。主人密码由本机环境变量临时提供，不进入源码。\nexport const OWNER_JOURNAL_PAYLOAD: EncryptedPayload = ${JSON.stringify(ownerPayload, null, 2)}\n`
 fs.mkdirSync(path.join(appRoot, 'public/private-assets'), { recursive: true })
 fs.writeFileSync(encryptedFile, ownerOutput)
-fs.writeFileSync(path.join(appRoot, 'public/private-assets/manifest.json'), JSON.stringify(privateAssets))
+writePrivateAssets(path.join(appRoot, 'public/private-assets'), privateAssets)
 console.log(JSON.stringify({ encryptedJournals: journal.length, encryptedImages: exclusivePrivateImages.length, passwordStored: false }, null, 2))

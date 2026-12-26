@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, FileText, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react'
-import type { JournalEntry, PrivateImagesState } from '@/types/content'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, ArrowRight, Clock, FileText, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react'
+import { PrivateTimeline } from '@/components/private-timeline'
+import type { JournalEntry } from '@/types/content'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
 const MarkdownContent = lazy(() => import('@/components/markdown-content').then((module) => ({ default: module.MarkdownContent })))
@@ -19,38 +20,95 @@ function getJournalPlainText(entry: JournalEntry) {
   return content.replace(/\s+/g, ' ').trim()
 }
 
+function isLongEntry(entry: JournalEntry) {
+  return Array.from(getJournalPlainText(entry)).length > JOURNAL_PREVIEW_LENGTH
+}
+
+function extractImageSources(markdown: string): string[] {
+  const sources = new Set<string>()
+  for (const match of markdown.matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)[^)]*\)/g)) {
+    sources.add(match[1])
+  }
+  for (const match of markdown.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
+    sources.add(match[1])
+  }
+  return [...sources]
+}
+
 interface PrivateSpaceProps {
   entries: JournalEntry[]
   imageUrls: Record<string, string>
-  imagesState: PrivateImagesState
+  failedImages: Record<string, string>
+  onLoadImages: (sources: string[]) => void
   onPublic: () => void
   onLogout: () => void
-  onRetryImages: () => void
 }
 
-export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogout, onRetryImages }: PrivateSpaceProps) {
+export function PrivateSpace({ entries, imageUrls, failedImages, onLoadImages, onPublic, onLogout }: PrivateSpaceProps) {
+  const [view, setView] = useState<'journal' | 'timeline'>('journal')
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null)
   const selectedEntry = entries.find((entry) => entry.id === selectedEntryId)
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const imagesReady = imagesState === 'ready'
+
+  const entryImageSources = useMemo(() => new Map(
+    entries.map((entry) => [entry.id, entry.format === 'markdown' ? extractImageSources(entry.content) : []] as const),
+  ), [entries])
+
+  // 当前屏幕上真正展示全文的随笔：详情页为当前篇；列表页为直接展开全文的短随笔（长摘要与纯文本时间轴不含图片）
+  const visibleSourcesKey = useMemo(() => {
+    if (selectedEntry) return (entryImageSources.get(selectedEntry.id) ?? []).join('\n')
+    if (view !== 'journal') return ''
+    return entries
+      .filter((entry) => entry.format === 'markdown' && !isLongEntry(entry))
+      .flatMap((entry) => entryImageSources.get(entry.id) ?? [])
+      .join('\n')
+  }, [entries, entryImageSources, selectedEntry, view])
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [selectedEntryId])
+  }, [selectedEntryId, view])
+
+  // 仅在桌面端按需拉取当前可见内容涉及的图片；手机端（< 768px）不发出任何图片或图片索引请求
+  useEffect(() => {
+    if (!isDesktop || !visibleSourcesKey) return
+    onLoadImages(visibleSourcesKey.split('\n'))
+  }, [isDesktop, onLoadImages, visibleSourcesKey])
 
   function resolveImages(content: string) {
     return Object.entries(imageUrls).reduce((resolved, [source, url]) => resolved.replaceAll(source, url), content)
   }
 
   function renderFullContent(entry: JournalEntry) {
-    return entry.format === 'markdown' ? (
+    if (entry.format !== 'markdown') {
+      return <p className="max-w-2xl whitespace-pre-wrap text-[0.95rem] leading-7 text-[#59675d]">{entry.content}</p>
+    }
+
+    const sources = entryImageSources.get(entry.id) ?? []
+    const failedSources = sources.filter((source) => source in failedImages)
+    const loadedCount = sources.filter((source) => source in imageUrls).length
+    const pendingCount = Math.max(0, sources.length - loadedCount - failedSources.length)
+
+    return (
       <div className="max-w-2xl text-[0.95rem] text-[#59675d]">
         <Suspense fallback={<p className="text-sm text-[#768078]">正在展开随笔…</p>}>
-          <MarkdownContent markdown={imagesReady ? resolveImages(entry.content) : entry.content} images={imagesReady} />
+          <MarkdownContent markdown={resolveImages(entry.content)} images={false} />
         </Suspense>
+        {isDesktop && sources.length > 0 && (pendingCount > 0 || failedSources.length > 0) && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-[#768078]" role="status">
+            {pendingCount > 0 && (
+              <span>本篇私人图片按需加载中（已就绪 {loadedCount}/{sources.length}），不影响阅读文字。</span>
+            )}
+            {failedSources.length > 0 && (
+              <>
+                <span className="text-[#9a5b4f]">{failedSources.length} 张私人图片加载失败。</span>
+                <button type="button" className="button-secondary h-8 px-3 text-xs" onClick={() => onLoadImages(failedSources)}>
+                  重试失败的图片
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
-    ) : (
-      <p className="max-w-2xl whitespace-pre-wrap text-[0.95rem] leading-7 text-[#59675d]">{entry.content}</p>
     )
   }
 
@@ -69,6 +127,18 @@ export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogo
             <span className="ml-2 border-l border-[#ccd4cc] pl-3 text-[10px] font-medium tracking-[0.14em] text-[#6c786e]">PRIVATE</span>
           </button>
           <div className="flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="button-secondary h-10 px-3"
+              onClick={() => {
+                setSelectedEntryId(null)
+                setView(view === 'timeline' ? 'journal' : 'timeline')
+              }}
+              aria-label={view === 'timeline' ? '返回随笔' : '打开时间轴'}
+            >
+              <Clock size={15} aria-hidden="true" />
+              <span className="hidden sm:inline">{view === 'timeline' ? '返回随笔' : '时间轴'}</span>
+            </button>
             <button type="button" className="button-secondary h-10 px-3" onClick={onPublic} aria-label="返回公开主页">
               <ArrowLeft size={15} aria-hidden="true" />
               <span className="hidden sm:inline">公开主页</span>
@@ -81,26 +151,10 @@ export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogo
       </header>
 
       <main className="site-container py-10 md:py-16">
-        {isDesktop && !imagesReady && (
-          <div
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#dbe3d5] bg-[#f5f8ee] p-4 text-sm leading-6 text-[#59664f]"
-            role="status"
-          >
-            <span>
-              {imagesState === 'loading'
-                ? '随笔已解密，可以阅读。私人图片的密文较大，正在后台下载并解密，期间不显示图片。'
-                : '私人图片下载失败，不影响阅读随笔。'}
-            </span>
-            {imagesState === 'failed' && (
-              <button type="button" className="button-secondary h-9 px-3" onClick={onRetryImages}>重试</button>
-            )}
-          </div>
-        )}
-
         {selectedEntry ? (
           <article className="mx-auto max-w-3xl" aria-labelledby="journal-entry-heading">
             <button type="button" className="button-secondary px-4" onClick={() => setSelectedEntryId(null)}>
-              <ArrowLeft size={15} aria-hidden="true" />返回随笔列表
+              <ArrowLeft size={15} aria-hidden="true" />{view === 'timeline' ? '返回时间轴' : '返回随笔列表'}
             </button>
             <header className="mt-8 border-b border-[#d8dfd7] pb-8">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#768078]">
@@ -113,6 +167,12 @@ export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogo
             </header>
             <div className="mt-8 pb-8">{renderFullContent(selectedEntry)}</div>
           </article>
+        ) : view === 'timeline' ? (
+          <PrivateTimeline
+            entries={entries}
+            onBack={() => setView('journal')}
+            onSelectJournal={(journalId) => setSelectedEntryId(journalId)}
+          />
         ) : (
           <>
             <section className="rounded-2xl bg-[#1b2820] px-6 py-9 text-white sm:px-10 md:px-12 md:py-12">
@@ -124,12 +184,25 @@ export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogo
                 <p className="mt-4 max-w-xl text-base leading-7 text-[#bdc9bd]">
                   不必完整，也无需解释。把那些还没有准备好公开的想法，先放在这里。
                 </p>
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEntryId(null)
+                      setView('timeline')
+                    }}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border-0 bg-[#dfff62] px-5 text-sm font-semibold text-[#17211c] transition-colors hover:bg-[#d4f54d]"
+                  >
+                    <Clock size={16} aria-hidden="true" />时间轴
+                  </button>
+                  <span className="text-xs text-[#aeb9ae]">随笔与全部公开文档混合排列</span>
+                </div>
               </div>
             </section>
 
             <div className="mt-6 flex items-start gap-2 rounded-lg border border-[#dbe3d5] bg-[#f5f8ee] p-4 text-sm leading-6 text-[#59664f]">
               <ShieldCheck className="mt-1 shrink-0" size={16} aria-hidden="true" />
-              随笔以密文保存，输入主人密码后在当前浏览器解密显示；私人图片在解锁后才会解密显示。
+              随笔以密文保存，输入主人密码后在当前浏览器解密显示；桌面端打开含图片的随笔时才按需下载并解密对应图片，手机端不加载私人图片。
             </div>
 
             <section className="mt-12" aria-labelledby="journal-heading">
@@ -145,7 +218,7 @@ export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogo
                 {entries.map((entry) => {
                   const plainText = getJournalPlainText(entry)
                   const characters = Array.from(plainText)
-                  const isLong = characters.length > JOURNAL_PREVIEW_LENGTH
+                  const isLong = isLongEntry(entry)
 
                   return (
                     <article key={entry.id} className="timeline-row">

@@ -142,7 +142,7 @@
 |---|---|---|
 | `public/images/` | 32 个文件，4.90 MB | 只有 8 个被引用（2.05 MB），其余 2.85 MB 白白发布 |
 | 桌面首屏轮播 | 7 张图全部加载，约 1.3 MB | 只加载当前和下一张 |
-| 解锁私人空间 | 随笔解密后立即进入；图片仍在后台整包下载 `manifest.json` 2.58 MB（gzip 后 1.96 MB） | 逐张按需解密；手机端根本不显示图片却照样下载解密 |
+| 解锁私人空间 | 随笔解密后立即进入；图片已拆成 `index.json`（约 6 KB）+ `blobs/*.bin` 单张密文，桌面端打开对应随笔才按需下载解密，手机端零图片请求（2026-12-26 已完成） | — |
 | 主包里的私人密文 | 24 KB | 改成解锁时动态 `import` |
 | 依赖 | 58 个运行时依赖，约 38 个用不到 | 安装时间和安全审计噪音 |
 
@@ -165,7 +165,7 @@ README 与 DESIGN 写得诚实、具体，"当前边界""已验证与未验证"�
 **E-1 · Node 版本没有任何约束**
 
 - 现象：`npm run lint` 报 `structuredClone is not defined`；`npm run test:sync` 报 `'node:fs/promises' does not provide an export named 'constants'`；`npm run dev` 与 `build` 直接被 Vite 拒绝。这些报错看起来都像代码问题，实际是 Node 太旧。
-- 证据：本机 Node 为 16.14.2（`D:\Vue\Node`，注册表 `HKLM\SOFTWARE\Node.js`）。`vite@7.3.0` 要求 `^20.19.0 || >=22.12.0`，`vitest@5.1.2` 要求 `^22.12.0 || ^24.0.0 || >=26.0.0`。`package.json` 没有 `engines`，仓库里也没有 `.nvmrc`。
+- 证据：本机 Node 为 16.14.2（`D:\Vue\Node`，注册表 `HKLM\SOFTWARE\Node.js`）。`vite@7.3.0` 要求 `^20.19.0 || >=22.12.0`，`vitest@5.1.2` 要求 `^22.12.0 || ^24.0.0 || >=26.0.0`。`package.json` 没有 `engines`，仓库里也没有 `.nvmrc`。2026-12-27 更新：本机已正式安装 Node 22.24.0 到 `D:\NodeJS\node22` 并置于系统 PATH 最前，上述报错不再复现；但 `engines`/`.nvmrc` 仍缺失，本条未关闭。
 - 影响：任何人换一台机器都可能得出"项目坏了"的结论；`info.md` 记录的 Node 20 环境也已经不满足 vitest 5。
 - 修法：
 
@@ -234,7 +234,7 @@ README 与 DESIGN 写得诚实、具体，"当前边界""已验证与未验证"�
 | 编号 | 现象与证据 | 影响 | 建议 |
 |---|---|---|---|
 | P-1 | `public/images/` 有 32 个文件共 4.90 MB，被引用的只有 8 个（2.05 MB）。`toppic/` 12 个文件 1.31 MB 全部未引用，`bggroup/` 11 个里 5 个未引用，另有 6 个零散文件未引用。根因是 `migrate-content.mjs:104` 整目录复制 | 每次发布多传 2.85 MB；`dist/` 共 9.0 MB，图片占 5.0 MB | 生成器输出一份"被引用图片清单"，只复制清单内的文件；删除前请主人确认（决定 3） |
-| P-2 | 解锁后后台整包下载 `manifest.json`（2.58 MB，gzip 后 1.96 MB）并解密全部 13 张图（`Home.tsx:64` `loadPrivateImages`）。2026-12-26 起不再阻塞进入：此前要等整包下完才进入，慢网络下实测 144 秒，且任何失败都被弹窗报成"密码不正确"。手机端不渲染 `<img>`，这些工作仍是浪费 | 慢网络下首次解锁后图片要等很久；手机上耗流量 | 只在桌面端拉取；逐张按需解密 |
+| P-2 | ~~解锁后后台整包下载 `manifest.json` 并解密全部图片~~ **已解决（2026-12-26）**：拆为 `index.json` + 单张二进制密文 `blobs/*.bin`，桌面端按当前展示随笔逐张加载、逐张显示、失败单张重试；手机端完全不请求索引与图片密文（`src/hooks/use-private-images.ts`、`src/components/private-space.tsx`） | — | — |
 | P-3 | 轮播的 7 个 `<img>` 渲染在同一个容器里（`hero-carousel.tsx:64`），都处在视口内，所以桌面首屏会加载全部 7 张，约 1.3 MB | 首屏变重 | 只渲染当前与下一张，或给非当前图设置真实的延迟加载 |
 | P-4 | 私人随笔密文（`encrypted.ts`，24 KB）被打进主包 | 所有访客都会下载 | 改为解锁时动态 `import` |
 | P-5 | 主包 `index-*.js` 392 KB（gzip 后 137 KB），没有进一步拆分 | 目前可接受 | 需要时用 `rollup-plugin-visualizer` 分析后再拆 |
@@ -328,12 +328,12 @@ relay       SYNC_TARGETS 仍是单一来源；zod schema 与分类映射由它�
 | 冒烟验收 | `npm run test:smoke` | — | **未运行**：需要主人的 `OWNER_PASSWORD`；且 D-1 已确定它会在第 81 行失败 |
 | relay 端到端 | `npm run sync` | — | **未运行**：需要真机与 git 仓库；目前只有单测覆盖 |
 
-Node 24.21.0 取自 DSH（DeepSeek 桌面版）自带的私有运行时，用法见 `AGENTS.md` §4。它不是长期方案，DSH 更新后路径可能变化。
+Node 24.21.0 取自 DSH（DeepSeek 桌面版）自带的私有运行时，用法见 `AGENTS.md` §4。它不是长期方案，DSH 更新后路径可能变化。2026-12-27 更新：本机已正式安装 Node 22.24.0 到 `D:\NodeJS\node22` 并置于系统 PATH 最前，不再依赖 DSH 运行时。
 
 ## 10. 需要主人决定的事项
 
 1. **首页是否恢复"查看更多公开文档"入口。** 推荐恢复：一次解决 C-4、D-1、D-2、D-3。如果不恢复，则要改 README、DESIGN 和 `verify.mjs` 来匹配现在的下拉行为。
-2. **Node 环境。** 推荐正式安装 Node 22 或 24 LTS；或者把 DSH 的运行时目录加进 PATH。
+2. **Node 环境。** 已解决（2026-12-27）：Node 22.24.0 正式安装到 `D:\NodeJS\node22`，系统 PATH 最前；npm 全局目录与缓存也放在 D 盘。原建议为"正式安装 Node 22 或 24 LTS"。
 3. **未被引用的 24 个图片文件是否删除。** 其中 `toppic/` 的 12 张看起来是备用壁纸，`icon-192`、`icon-512` 像是给 PWA 准备的，但目前没有 PWA 清单。
 4. **未使用的 UI 组件与依赖是否清理。**
 5. **单篇加密文档的去留。** 删除，或按 DESIGN.md §6 做成真正的功能。

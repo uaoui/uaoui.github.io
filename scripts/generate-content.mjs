@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import YAML from 'yaml'
 
@@ -39,6 +40,81 @@ function plainText(markdown) {
     .trim()
 }
 
+function formatDisplayDate(date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}.${m}.${d}`
+}
+
+function parseDate(value) {
+  if (!value) return null
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
+  const raw = String(value).trim()
+  const date = new Date(raw.length === 10 ? `${raw}T00:00:00` : raw)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+// 编辑时间优先取 frontmatter 的 updated/lastUpdated；未提交改动取文件 mtime；已提交文件取 Git 最后提交时间。
+let repoRoot = null
+let dirtyPaths = new Set()
+try {
+  repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: appRoot, encoding: 'utf8' }).trim()
+  const dirtyOutput = execFileSync('git', ['ls-files', '--modified', '--others', '--exclude-standard', '-z', '--', 'content'], {
+    cwd: appRoot,
+    encoding: 'utf8',
+  })
+  dirtyPaths = new Set(dirtyOutput.split('\0').filter(Boolean))
+} catch {
+  // 非 Git 环境退化为文件修改时间
+}
+
+function getEditDate(full, data) {
+  const explicit = parseDate(data.updated || data.lastUpdated)
+  if (explicit) return explicit
+  const mtime = fs.statSync(full).mtime
+  if (!repoRoot) return mtime
+  const repoRel = path.relative(repoRoot, full).split(path.sep).join('/')
+  if (dirtyPaths.has(repoRel)) return mtime
+  try {
+    const committed = execFileSync('git', ['log', '-1', '--format=%cI', '--', repoRel], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    return parseDate(committed) || mtime
+  } catch {
+    return mtime
+  }
+}
+
+function isPortraitImage(imagePath) {
+  try {
+    if (!imagePath.startsWith('/')) return false
+    const file = path.join(appRoot, 'public', imagePath.replace(/^\/+/, ''))
+    if (!fs.existsSync(file)) return false
+    const buffer = fs.readFileSync(file)
+    if (buffer.length > 24 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+      return buffer.readUInt32BE(20) > buffer.readUInt32BE(16)
+    }
+    if (buffer.length > 4 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+      let offset = 2
+      while (offset + 9 < buffer.length) {
+        if (buffer[offset] !== 0xff) { offset += 1; continue }
+        const marker = buffer[offset + 1]
+        if (marker === 0xff) { offset += 1; continue }
+        if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+          return buffer.readUInt16BE(offset + 5) > buffer.readUInt16BE(offset + 7)
+        }
+        offset += 2 + buffer.readUInt16BE(offset + 2)
+      }
+    }
+  } catch {
+    // 无法读取尺寸时按横图处理
+  }
+  return false
+}
+
 walk(path.join(contentRoot, 'posts'), '文章')
 walk(path.join(contentRoot, 'notes'), '笔记')
 
@@ -52,6 +128,7 @@ const documents = files.map(({ full, kind }) => {
   const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
   const sourcePath = path.relative(contentRoot, full).split(path.sep).join('/')
   const isoDate = toISODate(data.date)
+  const editDate = getEditDate(full, data)
   if (!isoDate) {
     skippedWithoutDate += 1
     return null
@@ -68,6 +145,8 @@ const documents = files.map(({ full, kind }) => {
   const description = typeof data.description === 'string' ? data.description.trim() : ''
   const summarySource = description || text.replace(title, '').trim() || text
   const summary = summarySource.slice(0, 112) + (summarySource.length > 112 ? '…' : '')
+  const firstBodyImage = body.match(/!\[[^\]]*\]\(\s*([^)\s]+)[^)]*\)/)?.[1] || ''
+  const previewImage = firstBodyImage || (typeof data.cover === 'string' ? data.cover : '')
   return {
     id: sourcePath.replace(/\.md$/i, '').replaceAll('/', '--'),
     title,
@@ -76,10 +155,14 @@ const documents = files.map(({ full, kind }) => {
     kind,
     date: isoDate.replaceAll('-', '.'),
     isoDate,
+    updatedAt: editDate.toISOString(),
+    updatedDate: formatDisplayDate(editDate),
     readTime: `${Math.max(1, Math.round(text.replace(/\s+/g, '').length / 380))} 分钟`,
     fullPage: true,
     sourcePath,
     ...(typeof data.cover === 'string' && data.cover ? { cover: data.cover } : {}),
+    ...(previewImage ? { previewImage } : {}),
+    ...(previewImage && isPortraitImage(previewImage) ? { previewImagePortrait: true } : {}),
   }
 }).filter((document) => document !== null)
   .sort((a, b) => b.isoDate.localeCompare(a.isoDate) || a.title.localeCompare(b.title, 'zh-CN'))

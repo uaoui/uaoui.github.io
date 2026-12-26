@@ -3,18 +3,6 @@ import type { PublicDocument } from '@/types/content'
 // 由 scripts/generate-content.mjs 从公开 content/ 生成；私密随笔不在此目录。
 export const publicDocuments: PublicDocument[] = [
   {
-    "id": "notes--移动端--2026-11-24-测试",
-    "title": "测试",
-    "summary": "手机",
-    "category": "移动端",
-    "kind": "笔记",
-    "date": "2026.11.24",
-    "isoDate": "2026-11-24",
-    "readTime": "1 分钟",
-    "fullPage": true,
-    "sourcePath": "notes/移动端/2026-11-24-测试.md"
-  },
-  {
     "id": "posts--技术栈--AI--创建虚拟环境",
     "title": "创建虚拟环境",
     "summary": "pip install virtualenv pip install virtualenvwrapper //virtualenvwrapper是virtualenv的拓展包 创建文件夹 virtualenv testvir…",
@@ -22,6 +10,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2026.08.18",
     "isoDate": "2026-08-18",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/技术栈/AI/创建虚拟环境.md"
@@ -34,6 +24,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2026.08.18",
     "isoDate": "2026-08-18",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "4 分钟",
     "fullPage": true,
     "sourcePath": "posts/技术栈/AI/parameters.md"
@@ -46,21 +38,54 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2026.08.18",
     "isoDate": "2026-08-18",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/技术栈/vuepress/vue.md"
   },
   {
-    "id": "posts--其他--个人资料备份",
-    "title": "旧资料备份",
-    "summary": "ads asd",
-    "category": "其他",
+    "id": "posts--空间说说--2026-04-25-QCrBz9OC8",
+    "title": "和平精英七周年嘉年华",
+    "summary": "和平精英[超话]###",
+    "category": "空间说说",
     "kind": "文章",
-    "date": "2022.06.11",
-    "isoDate": "2022-06-11",
+    "date": "2026.04.25",
+    "isoDate": "2026-04-25",
+    "updatedAt": "2026-12-26T15:40:49.149Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
-    "sourcePath": "posts/其他/个人资料备份.md"
+    "sourcePath": "posts/空间说说/2026-04-25-QCrBz9OC8.md",
+    "previewImage": "/images/weibo/QCrBz9OC8/01.jpg"
+  },
+  {
+    "id": "posts--空间说说--2023-05-21-A6NFAVbB",
+    "title": "梦想开花",
+    "summary": "第一次听这首歌的时候mp3都没有用过，也是当年最喜欢的歌。一晃已经过了近二十年，在现场又响起熟悉的节奏，脑海中浮现出了很多久远的记忆。 以歌词表达激动[打call]我终于看到所有梦想都开花[打call] 微博视频链接",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2023.05.21",
+    "isoDate": "2023-05-21",
+    "updatedAt": "2026-12-26T16:23:19.560Z",
+    "updatedDate": "2026.12.27",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/空间说说/2023-05-21-A6NFAVbB.md"
+  },
+  {
+    "id": "posts--空间说说--2022-06-28-LzQ3Mti53",
+    "title": "小刀扎恐龙",
+    "summary": "侏罗纪世界3# ，这剧情还不如迪迦奥德曼[费解][费解][费解][晕][晕][晕] 反派长的特别像库克，要紧是他们的公司还像苹果公园🤓🤓",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2022.06.28",
+    "isoDate": "2022-06-28",
+    "updatedAt": "2026-12-26T15:40:49.150Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/空间说说/2022-06-28-LzQ3Mti53.md"
   },
   {
     "id": "posts--菜鸡成长日志--本地路径问题记录",
@@ -70,6 +95,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.06.09",
     "isoDate": "2022-06-09",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/菜鸡成长日志/本地路径问题记录.md"
@@ -82,6 +109,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.06.03",
     "isoDate": "2022-06-03",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/菜鸡成长日志/安装2.0主题问题.md"
@@ -94,9 +123,25 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.06.02",
     "isoDate": "2022-06-02",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/菜鸡成长日志/slidev使用问题.md"
+  },
+  {
+    "id": "notes--鸡汤有毒",
+    "title": "鸡汤有毒",
+    "summary": "::: theorem 致未来 再见少年拉满弓，不惧光阴不惧风。 ::: right 来自网络 🕙2022.06.13 ::: ::: theorem 平淡如水 人生这条路很长，未来如星辰大海般璀璨，不必踌躇于过去的半亩方…",
+    "category": "空间说说",
+    "kind": "笔记",
+    "date": "2022.05.24",
+    "isoDate": "2022-05-24",
+    "updatedAt": "2026-12-26T15:40:48.973Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "notes/鸡汤有毒.md"
   },
   {
     "id": "posts--菜鸡成长日志--记录成长",
@@ -106,10 +151,13 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.05.24",
     "isoDate": "2022-05-24",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "2 分钟",
     "fullPage": true,
     "sourcePath": "posts/菜鸡成长日志/记录成长.md",
-    "cover": "/images/bggroup/11.jpg"
+    "cover": "/images/bggroup/11.jpg",
+    "previewImage": "/images/bggroup/11.jpg"
   },
   {
     "id": "posts--菜鸡成长日志--sidebar侧边栏问题",
@@ -119,9 +167,27 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.05.24",
     "isoDate": "2022-05-24",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/菜鸡成长日志/sidebar侧边栏问题.md"
+  },
+  {
+    "id": "posts--菜鸡成长日志--日月幽而复明",
+    "title": "日月幽而复明",
+    "summary": "这篇文档暂时只有标题与少量记录。",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2022.05.23",
+    "isoDate": "2022-05-23",
+    "updatedAt": "2026-12-26T15:40:48.970Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/菜鸡成长日志/日月幽而复明.md",
+    "cover": "/images/bggroup/04.jpg",
+    "previewImage": "/images/pictures/daily0523.jpg"
   },
   {
     "id": "notes--keystest",
@@ -131,6 +197,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2022.05.21",
     "isoDate": "2022-05-21",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "notes/keystest.md"
@@ -143,6 +211,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2022.05.21",
     "isoDate": "2022-05-21",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "notes/vue/index.md"
@@ -155,9 +225,12 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2022.05.20",
     "isoDate": "2022-05-20",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
-    "sourcePath": "notes/index.md"
+    "sourcePath": "notes/index.md",
+    "previewImage": "/images/bggroup/04.jpg"
   },
   {
     "id": "posts--技术栈--mysql--数据库常用指令",
@@ -167,6 +240,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.05.20",
     "isoDate": "2022-05-20",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/技术栈/mysql/数据库常用指令.md"
@@ -179,9 +254,12 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2022.05.20",
     "isoDate": "2022-05-20",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
-    "sourcePath": "notes/git/index.md"
+    "sourcePath": "notes/git/index.md",
+    "previewImage": "/images/pictures/git_command.png"
   },
   {
     "id": "posts--技术栈--java--jre和jdk",
@@ -191,6 +269,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.05.20",
     "isoDate": "2022-05-20",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "2 分钟",
     "fullPage": true,
     "sourcePath": "posts/技术栈/java/jre和jdk.md"
@@ -203,9 +283,26 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "文章",
     "date": "2022.05.20",
     "isoDate": "2022-05-20",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
     "sourcePath": "posts/技术栈/nginx/jre和jdk.md"
+  },
+  {
+    "id": "posts--空间说说--2022-04-17-LoUpUbUH1",
+    "title": "这才是科学",
+    "summary": "。",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2022.04.17",
+    "isoDate": "2022-04-17",
+    "updatedAt": "2026-12-26T15:40:49.150Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/空间说说/2022-04-17-LoUpUbUH1.md",
+    "previewImage": "/images/weibo/LoUpUbUH1/01.jpg"
   },
   {
     "id": "notes--git--buildwebpages",
@@ -215,9 +312,12 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2021.12.20",
     "isoDate": "2021-12-20",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "6 分钟",
     "fullPage": true,
-    "sourcePath": "notes/git/buildwebpages.md"
+    "sourcePath": "notes/git/buildwebpages.md",
+    "previewImage": "https://img-blog.csdnimg.cn/dd88819528b54db0b3f2a20a7994a3ee.png?x-oss-process=image/watermark,type_d3F5LXplbmhlaQ,shadow_50,text_Q1NETiBAZHkuY29t,size_20,color_FFFFFF,t_70,g_se,x_16"
   },
   {
     "id": "notes--html2md",
@@ -227,9 +327,12 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2021.12.05",
     "isoDate": "2021-12-05",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "3 分钟",
     "fullPage": true,
-    "sourcePath": "notes/html2md.md"
+    "sourcePath": "notes/html2md.md",
+    "previewImage": "/images/pictures/demo.png"
   },
   {
     "id": "notes--git--fastgithub",
@@ -239,6 +342,8 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2021.11.18",
     "isoDate": "2021-11-18",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "4 分钟",
     "fullPage": true,
     "sourcePath": "notes/git/fastgithub.md"
@@ -251,9 +356,12 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2021.08.13",
     "isoDate": "2021-08-13",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "2 分钟",
     "fullPage": true,
-    "sourcePath": "notes/vue/plugininstallation.md"
+    "sourcePath": "notes/vue/plugininstallation.md",
+    "previewImage": "https://assets.huabyte.com/blog/image/cover3.jpg"
   },
   {
     "id": "notes--vue--projectconstruction",
@@ -263,9 +371,43 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2021.06.02",
     "isoDate": "2021-06-02",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "5 分钟",
     "fullPage": true,
-    "sourcePath": "notes/vue/projectconstruction.md"
+    "sourcePath": "notes/vue/projectconstruction.md",
+    "previewImage": "https://assets.huabyte.com/blog/image/blog-demo.png"
+  },
+  {
+    "id": "posts--空间说说--2021-04-18-KbvreoKpc",
+    "title": "我回来了，是为了那些回不来的人",
+    "summary": "我回来了，是为了那些回不来的人",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2021.04.18",
+    "isoDate": "2021-04-18",
+    "updatedAt": "2026-12-26T15:40:49.151Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/空间说说/2021-04-18-KbvreoKpc.md",
+    "previewImage": "/images/weibo/KbvreoKpc/01.jpg"
+  },
+  {
+    "id": "posts--空间说说--2021-03-08-K5dtZuGPO",
+    "title": "分享图片",
+    "summary": "分享图片",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2021.03.08",
+    "isoDate": "2021-03-08",
+    "updatedAt": "2026-12-26T15:40:49.152Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/空间说说/2021-03-08-K5dtZuGPO.md",
+    "previewImage": "/images/weibo/K5dtZuGPO/01.jpg",
+    "previewImagePortrait": true
   },
   {
     "id": "notes--vue--themeoptimization",
@@ -275,9 +417,28 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2020.07.11",
     "isoDate": "2020-07-11",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
-    "sourcePath": "notes/vue/themeoptimization.md"
+    "sourcePath": "notes/vue/themeoptimization.md",
+    "previewImage": "https://lovelijunyi.gitee.io/blog/vuepress/avatar.gif"
+  },
+  {
+    "id": "posts--空间说说--2019-07-20-HEnLZ8f8F",
+    "title": "我心中的2017年世界第一打野",
+    "summary": "#Mlxg退役#",
+    "category": "空间说说",
+    "kind": "文章",
+    "date": "2019.07.20",
+    "isoDate": "2019-07-20",
+    "updatedAt": "2026-12-26T15:40:49.152Z",
+    "updatedDate": "2026.12.26",
+    "readTime": "1 分钟",
+    "fullPage": true,
+    "sourcePath": "posts/空间说说/2019-07-20-HEnLZ8f8F.md",
+    "previewImage": "/images/weibo/HEnLZ8f8F/01.jpg",
+    "previewImagePortrait": true
   },
   {
     "id": "notes--introduce",
@@ -287,9 +448,12 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2019.04.09",
     "isoDate": "2019-04-09",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "1 分钟",
     "fullPage": true,
-    "sourcePath": "notes/introduce.md"
+    "sourcePath": "notes/introduce.md",
+    "previewImage": "https://i.loli.net/2020/01/13/nCbXp13lRG2TNeD.png"
   },
   {
     "id": "notes--guide",
@@ -299,8 +463,11 @@ export const publicDocuments: PublicDocument[] = [
     "kind": "笔记",
     "date": "2019.04.09",
     "isoDate": "2019-04-09",
+    "updatedAt": "2026-12-26T13:55:52.000Z",
+    "updatedDate": "2026.12.26",
     "readTime": "3 分钟",
     "fullPage": true,
-    "sourcePath": "notes/guide.md"
+    "sourcePath": "notes/guide.md",
+    "previewImage": "https://img.shields.io/badge/vuepress-0.14.8-brightgreen.svg"
   }
 ]

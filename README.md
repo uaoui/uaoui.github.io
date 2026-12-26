@@ -2,9 +2,9 @@
 
 在线地址：<https://uaoui.github.io/>。公开源码推送到 `master` 后，由 GitHub Actions 构建并发布到 GitHub Pages。
 
-一版“产品官网式个人主页”：桌面端简约带图，手机端无图轻量；公开文档与主人私密随笔分离，支持 Markdown 长文、全文搜索、时间轴、单篇文档密码阅读和自动扩展页脚。
+一版“产品官网式个人主页”：桌面端简约带图，手机端无图轻量；公开文档与主人私密随笔分离，支持 Markdown 长文、全文搜索、主人解锁后的混合时间轴、单篇文档密码阅读和自动扩展页脚。
 
-当前共有 **25 篇公开文档**（12 篇文章、13 篇笔记）与 **12 篇加密私人随笔**。首页只显示最新 5 篇公开内容，其余进入“更多”页面。
+当前共有 **32 篇公开文档**（19 篇文章、13 篇笔记，含「空间说说」分类 9 篇）与 **25 篇加密私人随笔**。首页不按分类区分、混合展示最近编辑的 10 篇公开文档，其余进入“全部文档”页。
 
 ## 本地运行
 
@@ -48,8 +48,8 @@ npm run test:sync
 ## 本地加密与隐私边界
 
 - 主人密码不写入源码、测试、文档或 GitHub；只在本机重新生成密文时通过 `OWNER_PASSWORD` 环境变量临时传入。
-- 12 篇私人随笔的 Markdown 原文已移至公开内容目录之外，公开首页、更多页、搜索、时间轴和直接文章路由均不提供这些正文。
-- 13 个仅由私人随笔引用的图片文件也已移出公开图片目录，密文位于 `public/private-assets/manifest.json`，解锁后在后台加载并解密为浏览器临时 Blob URL（约 2.6 MB，不影响先阅读随笔，失败可重试）。
+- 25 篇私人随笔（含 13 条从旧微博存档导入的随笔）的原文仅以密文保存，公开首页、全部文档页、搜索和直接文章路由均不提供这些正文；时间轴也仅在主人密码解锁后的私人空间内显示。
+- 私人随笔引用的图片密文已拆分为小索引 `public/private-assets/index.json`（记录路径、IV、hash、单文件地址，约 6 KB）和单张二进制密文 `public/private-assets/blobs/*.bin`。桌面端打开含图片的随笔（或列表中直接展示全文的短随笔）时才按需下载对应图片并解密为临时 Blob URL，逐张就绪逐张显示，单张失败只重试该张；手机端（< 768px）不请求图片索引和图片密文，也不渲染 `<img>`。
 - 原始私人文件保存在工作区 `../local-private/`，此目录不能上传或发布。
 - 当前采用四位数字密码是用户指定的本地方案。密文若被下载，弱密码可能被离线穷举，因此不适合高敏感内容；正式版仍应使用高强度密码和鉴权后端。
 
@@ -57,20 +57,25 @@ npm run test:sync
 
 ```bash
 OWNER_PASSWORD='你的密码' npm run encrypt:private
+
+# 增量导入指定微博到现有私人随笔（保留现有密文条目，不重建）：
+# node scripts/import-weibo-journal.mjs --dry-run  # 先预览
+npm run import:weibo  # 本机临时提供 OWNER_PASSWORD 后执行
+npm run import:weibo:public  # 将微博写入公开「空间说说」分类（无需密码），再执行 npm run generate:content
 ```
 
 ## 已实现
 
-- 公开首页只显示最新 5 篇；分类标签旁的“更多”进入 `#/documents`，保留当前分类并展示完整列表。
+- 公开首页不做分类筛选，将全部公开文档混合后按最后编辑时间倒序展示前 10 篇，底部“查看更多公开文档”进入 `#/documents`；全部文档页采用左侧分类树与右侧阅读区的主从布局：点击左侧分类下的标题或右侧卡片，正文直接在右侧原地打开（URL 不跳转、不离开 `/documents`），支持返回列表、上一篇/下一篇切换、分类筛选与侧栏标题搜索。
 - 顶部栏与 MORI 品牌可一键返回首页顶部；按钮点击不会误触回顶。
 - 搜索支持公开文章标题、摘要、分类和全文检索；全文索引仅在打开搜索后建立，私人随笔不参与索引。
 - 主人入口为单一钥匙图标；错误密码会被拒绝，退出后清除内存中的密钥、明文和私人图片 URL。
 - 桌面首屏使用 7 张图片与旧站整理的 7 条签名，随机起点、每五秒随机切换；悬停或聚焦暂停，支持减少动态效果偏好。
 - `#/docs/:id` 支持 Markdown 标题、列表、代码、表格、链接和图文，以及直接打开、刷新、上一篇／下一篇。
-- `#/timeline` 收录 25 条公开记录，按五个年份分组；左侧年份吸顶，条目仅展示日期、类别和标题。
-- 私人空间按原时间排列 12 篇 Markdown 随笔；超过 300 字的长文先显示摘要，点击进入独立阅读页查看全文，短文直接完整显示。桌面端解密显示图片；随笔为只读，全部来自部署的密文，页面内不提供新增。
-- 单篇密码文档引擎仍保留，但当前 25 篇公开文档均未启用锁定。
-- 小于 768px 时不渲染图片元素；375px 手机端逐篇验收全部 25 篇公开文档及私人空间，均为零图片元素、零图片请求、零横向溢出。
+- 时间轴已移入私人空间：主人密码解锁后在“仅自己可见 / 随笔”卡片（或顶栏）点击“时间轴”进入；混合收录全部私人随笔与全部公开文档，按日期倒序、年份分组排列，支持全部／随笔／公开文档筛选。原 `#/timeline` 公开路由跳回首页，公开页脚不再显示时间轴链接。
+- 私人空间按时间倒序排列 25 篇 Markdown 随笔（含微博导入条目）；超过 300 字的长文先显示摘要，点击进入独立阅读页查看全文，短文直接完整显示。桌面端解密显示图片；随笔为只读，全部来自部署的密文，页面内不提供新增。
+- 单篇密码文档引擎仍保留，但当前 32 篇公开文档均未启用锁定。
+- 小于 768px 时通过条件渲染不生成图片元素；当前 32 篇公开文档与私人空间共用同一套条件渲染逻辑，保证手机端零图片元素、零图片请求。
 - Hash 路由避免静态托管直接访问子页面时发生服务端 404。
 
 ## 内容同步
@@ -93,7 +98,7 @@ npm run migrate:content
 BASE_URL=http://127.0.0.1:7101/ OWNER_PASSWORD='你的密码' npm run test:smoke
 ```
 
-验收覆盖首页 5 篇、更多页 25 篇、分类、随机轮播与签名、公开全文搜索、私人内容排除、旧私人路由、时间轴、错误密码、私人 Markdown 与 Blob 图片、刷新后重新解密、平板和手机端，以及公开构建中的抽样私人明文扫描。
+验收覆盖首页最新 10 篇、全部文档页完整列表、分类、随机轮播与签名、公开全文搜索、私人内容排除、旧私人路由、公开时间轴跳转回首页与解锁后混合时间轴、错误密码、私人 Markdown 与 Blob 图片、刷新后重新解密、平板和手机端，以及公开构建中的抽样私人明文扫描。
 
 ## 自动添加页脚链接
 
@@ -116,19 +121,19 @@ export default {
 
 ## 主要文件
 
-- `src/components/public-home.tsx`：首页与最新 5 篇。
-- `src/pages/DocumentsPage.tsx`：更多公开文档。
+- `src/components/public-home.tsx`：首页与最近编辑的 10 篇。
+- `src/pages/DocumentsPage.tsx`：帮助中心式全部文档页（左侧导航，右侧原地阅读正文）。
 - `src/components/document-card.tsx`：共用文档卡片。
 - `src/components/hero-carousel.tsx`、`src/data/hero-images.ts`：随机图片与历史签名。
 - `src/components/article-search.tsx`：公开全文搜索。
 - `src/pages/DocumentPage.tsx`、`src/components/markdown-content.tsx`：Markdown 阅读。
-- `src/pages/TimelinePage.tsx`：公开时间轴。
+- `src/components/private-timeline.tsx`：解锁后私人空间内的混合时间轴。
 - `src/pages/Home.tsx`、`src/components/private-space.tsx`：主人解锁、私人图片解密与随笔空间。
 - `src/data/encrypted.ts`：仅含私人随笔密文、盐与 IV。
-- `public/private-assets/manifest.json`：仅含私人图片密文。
+- `public/private-assets/index.json`、`public/private-assets/blobs/`：私人图片索引与逐张二进制密文（由加密脚本或 `npm run split:private-assets` 生成，不含明文）。
 - `scripts/encrypt-private.mjs`：本机私人正文与图片加密。
 - `scripts/migrate-content.mjs`：旧站公开内容同步与私人原文迁移。
-- `scripts/generate-content.mjs`：根据当前 `content/` 重新生成公开文档索引。
+- `scripts/generate-content.mjs`：根据当前 `content/` 重新生成公开文档索引（编辑时间取 frontmatter `updated`、未提交改动的文件修改时间或 Git 最后提交时间）。
 - `src/pages/SyncPage.tsx`、`relay/`：手机配对、离线队列、局域网接收、冲突保护及 Git 提交。
 - `scripts/verify.mjs`：完整浏览器验收。
 - `DESIGN.md`：正式上线与安全部署方案。

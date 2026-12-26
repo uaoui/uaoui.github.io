@@ -20,9 +20,13 @@ export interface PublicDocument {
   kind: '文章' | '笔记'
   date: string
   isoDate: string
+  updatedAt?: string
+  updatedDate?: string
   readTime: string
   sourcePath: string
   cover?: string
+  previewImage?: string
+  previewImagePortrait?: boolean
   locked?: boolean
   fullPage?: boolean
   body?: string[]
@@ -38,12 +42,18 @@ export interface JournalEntry {
   format?: 'markdown' | 'text'
 }
 
-export interface EncryptedAsset {
+export interface PrivateImageIndexEntry {
+  file: string
+  iv: string
   mime: string
-  payload: EncryptedPayload
+  size: number
+  hash: string
 }
 
-export type PrivateImagesState = 'loading' | 'ready' | 'failed'
+export interface PrivateImageIndex {
+  version: 1
+  assets: Record<string, PrivateImageIndexEntry>
+}
 
 export interface EncryptedPayload {
   version: 1

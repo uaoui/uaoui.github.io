@@ -10,11 +10,11 @@ Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯�
 
 | 平面 | 代码位置 | 信任边界 | 做什么 |
 |---|---|---|---|
-| 公开站点 | `src/`（密文数据除外） | 全部公开 | 首页（最新 5 篇）、全部文档、文章页、时间轴、全文搜索 |
-| 加密私人空间 | `src/lib/crypto.ts`、`src/data/encrypted.ts`、`public/private-assets/` | 密文公开下发，密钥只存在于浏览器内存 | 主人输入密码后本地解密 12 篇随笔和 13 张图片 |
+| 公开站点 | `src/`（密文数据除外） | 全部公开 | 首页（混合最新编辑 10 篇，桌面端卡片按 `previewImage` 与 `previewImagePortrait` 显示正文首图/封面缩略图：竖图左图右文、横图上下排版，手机端不渲染 `<img>`）、全部文档（右栏原地阅读）、文章页、全文搜索 |
+| 加密私人空间 | `src/lib/crypto.ts`、`src/data/encrypted.ts`、`public/private-assets/` | 密文公开下发，密钥只存在于浏览器内存 | 主人输入密码后本地解密私人随笔和加密图片，并提供“随笔 + 全部公开文档”混合时间轴（时间轴不公开） |
 | 局域网 relay | `relay/`、`src/pages/SyncPage.tsx` | 仅局域网 + 配对令牌 | 手机写、电脑收：落盘到 `content/` 或 `private-sync/`，可选 git 提交 |
 
-内容规模：25 篇公开文档（12 篇文章 + 13 篇笔记），全部来自 `content/`。
+内容规模：32 篇公开文档（19 篇文章 + 13 篇笔记），全部来自 `content/`；其中「空间说说」分类共 9 篇（7 篇微博提取 + 日月幽而复明、鸡汤有毒）。
 
 **尚未实现、不要当成已有功能**：真实账号、云端跨设备同步、密码找回、可用的"单篇加密文档"。公开站点已配置 GitHub Actions → GitHub Pages，推送到 `master` 自动发布。
 
@@ -38,8 +38,8 @@ Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯�
 
 1. **私人明文**：`../local-private/`、`../reference-blog/private-src/`、`.secrets/`、`relay/.relay/`、`private-sync/` 一律不读、不打印、不提交、不复制进项目。`../local-private/generated/` 里有两个 `.backup`，来源不明，同样不要打开。
 2. **主人密码**只由主人在本机通过 `OWNER_PASSWORD` 环境变量临时提供。不要索要、记录、写进代码或文档，也不要尝试离线破解密文。
-3. `public/private-assets/` 的名字有误导性：它在 `public/` 下，**会原样发布**。里面只能放密文（`manifest.json`）。
-4. **生成物不要手改**：`src/data/public-documents.ts`（由 `content/` 生成）、`src/data/encrypted.ts` 与 `public/private-assets/manifest.json`（由加密脚本生成）、`dist/`、`verification/`。
+3. `public/private-assets/` 的名字有误导性：它在 `public/` 下，**会原样发布**。里面只能放密文（`index.json` 和 `blobs/*.bin` 单图二进制密文）。
+4. **生成物不要手改**：`src/data/public-documents.ts`（由 `content/` 生成）、`src/data/encrypted.ts` 与 `public/private-assets/`（由加密脚本生成，或 `npm run split:private-assets` 从旧 `manifest.json` 无损拆分）、`dist/`、`verification/`。
 5. `src/lib/sync-protocol.ts` 是前端与 relay **共用**的线协议。改字段要同时改两端；破坏性变更要提升 `PROTOCOL_VERSION`。
 6. Markdown 渲染必须保持 `rehypeRaw` → `rehypeSanitize` 链路：内容里有原生 HTML，手机同步来的内容也会进入 `content/`。
 7. 手机端（< 768px）**零图片元素、零图片请求**是硬约束，靠条件渲染实现（`src/hooks/use-media-query.ts`），不能改成 CSS 隐藏。
@@ -54,15 +54,7 @@ Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯�
 - `npm run test:sync` → `'node:fs/promises' does not provide an export named 'constants'`
 - `npm run dev` / `npm run build` → Vite 直接拒绝启动
 
-**本机现状（Windows）**：系统 PATH 上的 Node 是 **16.14.2**（`D:\Vue\Node`），没有 nvm / fnm / volta。可用的 Node 24.21.0 在 DSH（DeepSeek 桌面版）的私有运行时里，没有进 PATH：
-
-```bash
-# Git Bash 临时用法（已验证）。DSH 更新后路径可能变化，不是长期方案。
-N="/c/Users/juyao/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin"
-"$N/node.exe" node_modules/eslint/bin/eslint.js .            # 等价于 npm run lint
-"$N/node.exe" node_modules/vitest/vitest.mjs run relay/test   # 等价于 npm run test:sync
-PATH="$N:$PATH" npm run <任意脚本>                              # dev / build / sync …
-```
+**本机现状（Windows，2026-12-27 更新）**：已安装 **Node 22.24.0**（官方 zip 解压版，SHA256 校验通过）到 `D:\NodeJS\node22`，并置于**系统 PATH 最前**；npm 全局目录与缓存为 `D:\NodeJS\npm-global`、`D:\NodeJS\npm-cache`（写入用户级 `C:\Users\juyao\.npmrc` 的 prefix/cache 两行）。新开终端 `node -v` 即 22.x，全部 npm script 可直接运行，不再需要 DSH 运行时或临时 PATH 前缀。旧 Node 16.14.2 仍在 `D:\Vue\Node`，PATH 排在其后，不再默认生效（旧项目如需可显式调用 `D:\Vue\Node\node.exe`）。下方表格"Node 16 能否运行"一列为历史记录，说明那些误导性报错的来源。
 
 | 命令 | 作用 | Node 16 能否运行 |
 |---|---|---|
@@ -89,15 +81,15 @@ app/
 │   └── notes/<组>/*.md        kind = 笔记；分组 → 分类的映射在 scripts/generate-content.mjs 的 noteGroups
 ├── public/                    原样拷进 dist/
 │   ├── images/                公开图片：32 个文件，当前只有 8 个被引用
-│   └── private-assets/        ⚠ 名字有误导：全是公开可下载的密文（manifest.json）
+│   └── private-assets/        ⚠ 名字有误导：全是公开可下载的密文（index.json + blobs/*.bin）
 ├── src/
-│   ├── App.tsx                路由表：/ · /documents · /docs/:id · /timeline · /sync
-│   ├── pages/                 Home（含主人解锁）· DocumentPage · DocumentsPage · TimelinePage · SyncPage
+│   ├── App.tsx                路由表：/ · /documents · /docs/:id · /sync（/timeline 重定向回 /）
+│   ├── pages/                 Home（含主人解锁）· DocumentPage · DocumentsPage · SyncPage
 │   ├── components/            public-home · private-space · dialogs · markdown-content · article-search
-│   │                          hero-carousel · site-header · site-footer · document-card
+│   │                          hero-carousel · site-header · site-footer · document-card · private-timeline（解锁后混合时间轴）
 │   │   └── ui/                shadcn 组件 53 个，实际只用 dialog
 │   ├── data/                  ⛔ 生成物：public-documents.ts · encrypted.ts
-│   │                          演示密文：encrypted-document.ts ｜ 手写常量：hero-images.ts · site-links.ts · timeline.ts
+│   │                          演示密文：encrypted-document.ts ｜ 手写常量：hero-images.ts · site-links.ts ｜ timeline.ts（从 public-documents 派生，供私人时间轴取公开条目）
 │   ├── content/links/*.ts     页脚链接，放一个文件就自动注册
 │   ├── lib/                   crypto.ts（WebCrypto）· content-loader.ts（按需加载正文）
 │   │                          sync-protocol.ts（⚠ 前后端共用协议）· utils.ts
@@ -134,21 +126,20 @@ app/
 ## 6. 四条关键数据流
 
 1. **公开内容**：`content/*.md` →（构建时）`scripts/generate-content.mjs` → `publicDocuments[]` 进入主包 → 打开文章时按需加载该 `.md` → 懒加载的 `MarkdownContent` 渲染。搜索在**首次打开搜索框时**加载全部正文并转成纯文本。
-2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD` → **立即进入私人空间** → 后台拉取 `manifest.json`（最多 3 次）并解密 13 张图片为 Blob URL，就绪前不渲染图片 → 退出时中止下载、清空状态并撤销 URL。弹窗按真实原因报错（密码不正确 / 非 HTTPS / 数据损坏）；图片下载失败不影响阅读随笔，可点"重试"。不要改回"图片下完再进入"。
+2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD`（当前 25 条）→ **立即进入私人空间**。图片密文存放在小索引 `public/private-assets/index.json`（路径 → file / iv / mime / size / hash）和逐张二进制密文 `blobs/*.bin`（原始 AES-GCM 密文+tag 字节，无 Base64）。**仅桌面端（≥768px）**在当前展示内容涉及图片时才懒加载索引并下载对应单张 `.bin` 解密为 Blob URL（`src/hooks/use-private-images.ts`），逐张就绪逐张渲染（`MarkdownContent` 传 `images={false}` 时只渲染 `blob:` 图），状态提示只出现在对应随笔内，单张失败只重试该张；**手机端不请求索引和图片密文**。退出时中止下载、清空状态并撤销 URL。增量导入微博到私人随笔用 `npm run import:weibo`（`scripts/import-weibo-journal.mjs`，支持 `--dry-run`，只追加不重建，勿用旧的 `encrypt-private.mjs` 覆盖新状态）；导入微博到公开「空间说说」分类用 `npm run import:weibo:public`（写 `content/posts/空间说说/` 与 `public/images/weibo/`，随后运行 `npm run generate:content`）；两个加密脚本都通过 `scripts/lib/private-assets-store.mjs` 写入同一拆分格式。弹窗按真实原因报错（密码不正确 / 非 HTTPS / 数据损坏）。不要改回"图片下完再进入"或整包 manifest。
 3. **手机同步**：手机打开 relay 托管的 `#/sync` → 6 位配对码换令牌 → `POST /api/sync` → relay 校验、写文件 → 重新生成文档索引 → `git add` 指定文件 → 提交、推送 → 通过 SSE 推送进度。
 4. **构建**：`npm run build` = `generate:content` → `tsc -b` → `vite build`（`base: './'`）。
 
 ## 7. 已知问题（容易误导你的那些）
 
-1. `scripts/verify.mjs:81` 和 `:200` 点击的"查看更多公开文档"链接已经不存在，冒烟验收会在桌面端第 81 行失败。首页的"更多"现在是悬停下拉（`src/components/public-home.tsx:151`），不会跳转到 `/documents`；从首页去完整列表只能走页脚。
-2. `README.md:5`、`:62` 与 `DESIGN.md:20` 描述的"更多 → `#/documents`"与代码不符；`DESIGN.md:26` 漏了顶栏的"手机同步"图标；`DESIGN.md:31` 说私人随笔"直接展开"，代码是超过 300 字先显示摘要、再进入独立页（`src/components/private-space.tsx:148`）；`README.md:137` 提到的"浏览器内新增私人随笔"功能已被移除。
-3. `relay/relay.config.json:4` 的 `siteUrl` 指向参考站 `https://uaoui.github.io/`，不是主人主页；同步页的"公开主页 ↗"会跳错。
-4. 索引生成器只读 `description`（`scripts/generate-content.mjs:68`），而 12 篇文章用的都是 `excerpt`，手写摘要全部没有生效。
-5. `category: 随笔` 的文章会被生成器**静默排除**；没有 `date` 的文档同样会被静默排除。
-6. **新增私人随笔没有通路**：`scripts/encrypt-private.mjs` 只读 `../reference-blog`，并且硬性要求恰好 12 篇、13 张图（`:80`、`:87`）。手机同步来的"私密随笔"会以**明文**落到 `private-sync/`，不会进入加密包。
-7. 52 个未使用的 shadcn 组件、`DesignDialog`、单篇加密文档（全局只有一个演示密文 `LOCKED_DOCUMENT_PAYLOAD`）都是演示期残留，不要在它们之上继续搭建。
-8. 站点使用根绝对路径（`/images/...`、`/private-assets/...`），只能部署在**域名根**，不能放在 `用户名.github.io/仓库名/` 下。
-9. **GitHub Pages 在主人网络下很慢且不稳定**：2026-12-26 实测，2.58 MB 的 `manifest.json` 在浏览器里下载了 144 秒，小片段请求也会超时。这是 §6 第 2 条"先进入、图片后台加载"的原因；在慢网络下首次解锁后，私人图片要等一会儿才出现，不是解密失败。
+1. 首页底部已恢复"查看更多公开文档"链接进入 `/documents`，全部文档页已改为左侧分类树 + 右侧列表布局；`scripts/verify.mjs` 若在本地恢复，需核对分类选择器等断言是否适配新页面。`DESIGN.md:26` 仍漏写顶栏的"手机同步"图标。
+2. `relay/relay.config.json:4` 的 `siteUrl` 指向参考站 `https://uaoui.github.io/`，不是主人主页；同步页的"公开主页 ↗"会跳错。
+3. 索引生成器只读 `description`（`scripts/generate-content.mjs:68`），而 12 篇文章用的都是 `excerpt`，手写摘要全部没有生效。
+4. `category: 随笔` 的文章会被生成器**静默排除**；没有 `date` 的文档同样会被静默排除。
+5. **新增私人随笔没有通路**：`scripts/encrypt-private.mjs` 只读 `../reference-blog`，并且硬性要求恰好 12 篇、13 张图（`:80`、`:87`）。手机同步来的"私密随笔"会以**明文**落到 `private-sync/`，不会进入加密包。
+6. 52 个未使用的 shadcn 组件、`DesignDialog`、单篇加密文档（全局只有一个演示密文 `LOCKED_DOCUMENT_PAYLOAD`）都是演示期残留，不要在它们之上继续搭建。
+7. 站点使用根绝对路径（`/images/...`、`/private-assets/...`），只能部署在**域名根**，不能放在 `用户名.github.io/仓库名/` 下。
+8. **GitHub Pages 在主人网络下很慢且不稳定**：2026-12-26 实测，旧的 2.58 MB 整包 `manifest.json` 在浏览器里下载了 144 秒，小片段请求也会超时。已改为拆包按需加载（索引约 6 KB，单图几十到几百 KB），慢网络下单篇内的图片仍可能要等一会儿才出现，但不再互相阻塞，也不是解密失败。
 
 完整的问题清单、证据与修法见 `ARCHITECTURE.md` §5。
 

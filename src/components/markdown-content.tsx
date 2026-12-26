@@ -29,7 +29,6 @@ function resolveHref(href = '') {
 
 export function MarkdownContent({ markdown, images = true }: { markdown: string; images?: boolean }) {
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const showImages = isDesktop && images
 
   return (
     <div className="markdown-body">
@@ -43,11 +42,17 @@ export function MarkdownContent({ markdown, images = true }: { markdown: string;
             const external = /^(https?:)?\/\//.test(href ?? '')
             return <a href={resolveHref(href)} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{children}</a>
           },
-          img: ({ src, alt = '', title, width, height }) => showImages ? (
-            <span className="markdown-image">
-              <img src={src} alt={alt} title={title} width={width} height={height} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-            </span>
-          ) : null,
+          img: ({ src, alt = '', title, width, height }) => {
+            // 私人空间传入 images={false}：只渲染已解密替换好的 blob: URL，
+            // 未就绪的原路径既不生成 <img>，也不会向服务器发起图片请求。
+            const srcValue = typeof src === 'string' ? src : ''
+            const canRender = isDesktop && (images || srcValue.startsWith('blob:'))
+            return canRender ? (
+              <span className="markdown-image">
+                <img src={src} alt={alt} title={title} width={width} height={height} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+              </span>
+            ) : null
+          },
           table: ({ children }) => <div className="markdown-table"><table>{children}</table></div>,
         }}
       >

@@ -48,6 +48,19 @@ export async function decryptBytesWithKey(
   return new Uint8Array(decrypted)
 }
 
+export async function decryptRawBytesWithKey(
+  key: CryptoKey,
+  ivBase64: string,
+  ciphertext: ArrayBuffer,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const decrypted = await window.crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64(ivBase64) },
+    key,
+    ciphertext,
+  )
+  return new Uint8Array(decrypted)
+}
+
 export async function decryptWithKey(
   key: CryptoKey,
   payload: EncryptedPayload,

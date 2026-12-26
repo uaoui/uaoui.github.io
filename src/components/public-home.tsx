@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { DocumentCard } from '@/components/document-card'
 import { HeroCarousel } from '@/components/hero-carousel'
 import { SiteFooter } from '@/components/site-footer'
@@ -16,8 +16,6 @@ interface PublicHomeProps {
   onOpenPrivate: () => void
 }
 
-const COLLAPSED_TAG_COUNT = 5
-
 export function PublicHome({
   documents,
   isOwner,
@@ -25,50 +23,15 @@ export function PublicHome({
   onOwnerEntry,
   onOpenPrivate,
 }: PublicHomeProps) {
-  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const categories = useMemo(() => ['全部', ...new Set(documents.map((document) => document.category))], [documents])
-  const requestedCategory = searchParams.get('category')
-  const category = requestedCategory && categories.includes(requestedCategory) ? requestedCategory : '全部'
-  const filteredDocuments = useMemo(
-    () => category === '全部' ? documents : documents.filter((document) => document.category === category),
-    [category, documents],
+  const themeCount = useMemo(() => new Set(documents.map((document) => document.category)).size, [documents])
+  const recentDocuments = useMemo(
+    () => [...documents]
+      .sort((a, b) => (b.updatedAt ?? b.isoDate).localeCompare(a.updatedAt ?? a.isoDate))
+      .slice(0, 10),
+    [documents],
   )
-  const [moreOpen, setMoreOpen] = useState(false)
-  const moreRef = useRef<HTMLDivElement>(null)
-  const hiddenCategories = categories.slice(COLLAPSED_TAG_COUNT)
-  const visibleCategories = useMemo(() => {
-    const collapsed = categories.slice(0, COLLAPSED_TAG_COUNT)
-    if (category !== '全部' && !collapsed.includes(category)) collapsed.push(category)
-    return collapsed
-  }, [categories, category])
-
-  useEffect(() => {
-    if (!moreOpen) return
-    function onPointerDown(event: PointerEvent) {
-      if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false)
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMoreOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [moreOpen])
-
-  function selectCategory(item: string) {
-    const next = new URLSearchParams(searchParams)
-    if (item === '全部') {
-      next.delete('category')
-    } else {
-      next.set('category', item)
-    }
-    setSearchParams(next, { replace: true })
-  }
 
   function scrollToDocuments() {
     document.getElementById('documents')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -121,7 +84,7 @@ export function PublicHome({
               </div>
               <div>
                 <dt className="stat-label">长期主题</dt>
-                <dd className="stat-value">{categories.length - 1} 个</dd>
+                <dd className="stat-value">{themeCount} 个</dd>
               </div>
             </dl>
           </div>
@@ -131,74 +94,23 @@ export function PublicHome({
 
         <section id="documents" className="scroll-mt-24 border-t border-[#dce2db] bg-white py-20 md:py-28">
           <div className="site-container">
-            <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
                 <p className="section-kicker">NOTES & ESSAYS</p>
-                <h2 className="section-title">最近写下的内容</h2>
+                <h2 className="section-title">最近更新的内容</h2>
               </div>
-              <div className="flex flex-wrap gap-2" aria-label="按主题筛选文档">
-                {visibleCategories.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={category === item}
-                    onClick={() => selectCategory(item)}
-                    className={`filter-button ${category === item ? 'filter-button-active' : ''}`}
-                  >
-                    {item}
-                  </button>
-                ))}
-                {hiddenCategories.length > 0 && (
-                  <div
-                    ref={moreRef}
-                    className="relative"
-                    onMouseEnter={() => setMoreOpen(true)}
-                    onMouseLeave={() => setMoreOpen(false)}
-                  >
-                    <button
-                      type="button"
-                      className="filter-button inline-flex items-center gap-1.5"
-                      aria-expanded={moreOpen}
-                      aria-haspopup="true"
-                      aria-label="展开更多主题标签"
-                      onClick={() => setMoreOpen((value) => !value)}
-                    >
-                      更多
-                      <ChevronDown
-                        size={13}
-                        aria-hidden="true"
-                        className={`transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
-                      />
-                    </button>
-                    {moreOpen && (
-                      <div className="absolute right-0 top-full z-30 min-w-36 pt-2">
-                        <div className="flex flex-col gap-1 rounded-xl border border-[#e0e5df] bg-white p-2 shadow-[0_12px_32px_rgba(23,33,28,0.12)]">
-                          {hiddenCategories.map((item) => (
-                            <button
-                              key={item}
-                              type="button"
-                              aria-pressed={category === item}
-                              onClick={() => {
-                                selectCategory(item)
-                                setMoreOpen(false)
-                              }}
-                              className={`filter-button w-full whitespace-nowrap text-left ${category === item ? 'filter-button-active' : ''}`}
-                            >
-                              {item}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <p className="text-sm text-[#7b877e]">所有公开文档混合排列 · 按编辑时间倒序</p>
             </div>
 
             <div className="mt-12 grid gap-x-10 gap-y-4 md:grid-cols-2">
-              {filteredDocuments.slice(0, 5).map((document) => (
+              {recentDocuments.map((document) => (
                 <DocumentCard key={document.id} document={document} onOpen={openDocument} />
               ))}
+            </div>
+            <div className="mt-12 flex justify-center">
+              <Link to="/documents" className="button-secondary px-5 no-underline">
+                查看更多公开文档
+              </Link>
             </div>
           </div>
         </section>

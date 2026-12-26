@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import Home from './pages/Home'
-import TimelinePage from './pages/TimelinePage'
 
 const DocumentPage = lazy(() => import('./pages/DocumentPage'))
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage'))
@@ -24,7 +23,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/docs/:id" element={<DocumentPage />} />
-          <Route path="/timeline" element={<TimelinePage />} />
+          <Route path="/timeline" element={<Navigate to="/" replace />} />
           <Route path="/sync" element={<SyncPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

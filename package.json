@@ -14,6 +14,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "encrypt:private": "node scripts/encrypt-private.mjs",
+    "unprivate:journal": "node scripts/unprivate-journal.mjs",
+    "import:weibo": "node scripts/import-weibo-journal.mjs",
+    "import:journal:text": "node scripts/import-journal-notes.mjs",
+    "import:weibo:public": "node scripts/import-weibo-public.mjs",
+    "split:private-assets": "node scripts/split-private-assets.mjs",
     "migrate:content": "node scripts/migrate-content.mjs",
     "test:smoke": "node scripts/verify.mjs"
   },
