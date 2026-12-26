@@ -43,6 +43,8 @@ export interface EncryptedAsset {
   payload: EncryptedPayload
 }
 
+export type PrivateImagesState = 'loading' | 'ready' | 'failed'
+
 export interface EncryptedPayload {
   version: 1
   salt?: string

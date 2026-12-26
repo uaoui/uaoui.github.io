@@ -82,7 +82,7 @@
 | 浏览器端加解密 | `src/lib/crypto.ts` | 密码不出浏览器；密钥不可导出；每次随机 IV | 公开密文加弱密码等于可离线穷举（S-1） |
 | relay 直接写文件 | `relay/src/content.ts` | 与现有 `content/` 管线无缝衔接 | 强依赖目录结构；没有删除语义（R-3） |
 | 冲突时保留副本 | `relay/src/content.ts:143` | 永不覆盖电脑端的修改；`.conflict-` 文件不会进入索引 | 副本需要人工处理 |
-| `rehypeRaw` + `rehypeSanitize` | `src/components/markdown-content.tsx:37` | 兼容旧站 HTML，同时防 XSS | 内联 `style` 会被剥离；消毒 schema 需要持续维护 |
+| `rehypeRaw` + `rehypeSanitize` | `src/components/markdown-content.tsx:38` | 兼容旧站 HTML，同时防 XSS | 内联 `style` 会被剥离；消毒 schema 需要持续维护 |
 
 ## 4. 分维度评估
 
@@ -142,7 +142,7 @@
 |---|---|---|
 | `public/images/` | 32 个文件，4.90 MB | 只有 8 个被引用（2.05 MB），其余 2.85 MB 白白发布 |
 | 桌面首屏轮播 | 7 张图全部加载，约 1.3 MB | 只加载当前和下一张 |
-| 解锁私人空间 | 整包下载 `manifest.json` 2.58 MB（gzip 后 1.96 MB） | 逐张按需解密；手机端根本不显示图片却照样下载解密 |
+| 解锁私人空间 | 随笔解密后立即进入；图片仍在后台整包下载 `manifest.json` 2.58 MB（gzip 后 1.96 MB） | 逐张按需解密；手机端根本不显示图片却照样下载解密 |
 | 主包里的私人密文 | 24 KB | 改成解锁时动态 `import` |
 | 依赖 | 58 个运行时依赖，约 38 个用不到 | 安装时间和安全审计噪音 |
 
@@ -200,9 +200,9 @@ README 与 DESIGN 写得诚实、具体，"当前边界""已验证与未验证"�
 | **X-1** | `scripts/encrypt-private.mjs:11` 只从 `../reference-blog` 读取私人随笔，`:80` 与 `:87` 硬性要求恰好 12 篇、13 张图。relay 的"私密随笔"目标把新内容以明文写进 `private-sync/`，没有任何后续步骤 | 新写的私人随笔永远进不了加密包；加密脚本只要文章数量变化就会报错 | 见 §6 阶段 2 |
 | **S-7** | 私人随笔的标题和路由硬编码在 `scripts/verify.mjs:103`、`:107`、`:151`、`:236` | 如果仓库公开，这些标题会泄露 | 把扫描用的关键词移到不入库的文件；仓库保持私有 |
 | **S-8** | `verification/` 没有被 `.gitignore` 排除，而 `scripts/verify.mjs:157` 会把解锁后的私人空间截图存为 `verification/desktop-private.jpg` | 首次提交就会把私人随笔的页面截图提交进仓库 | `.gitignore` 加入 `verification/`，至少排除 `verification/*private*` |
-| **S-2** | `public/private-assets/` 位于 `public/` 下，会原样发布，名字却像私有目录 | 将来很容易有人把明文放进去 | 改名为 `public/encrypted-assets/`，同步修改 `encrypt-private.mjs:91` 与 `Home.tsx:44` |
+| **S-2** | `public/private-assets/` 位于 `public/` 下，会原样发布，名字却像私有目录 | 将来很容易有人把明文放进去 | 改名为 `public/encrypted-assets/`，同步修改 `encrypt-private.mjs:91` 与 `Home.tsx:73` |
 | **D-2** | README 三处与代码不符：`:5` 与 `:62` 说"更多"进入 `#/documents`；`:137` 提到的"浏览器内新增私人随笔"功能已被移除（`verify.mjs:154` 反向证实） | 误导使用者与新接手的助手 | 随 C-4 的决定一并修订 |
-| **D-3** | DESIGN.md 三处与代码不符：`:20` 同 README；`:26` 说顶栏只有品牌、搜索、钥匙，实际还有"手机同步"图标（`site-header.tsx:43`）；`:31` 说私人随笔"完整正文直接展开"，实际是超过 300 字先显示摘要再进入独立页（`private-space.tsx:126`） | 同上 | 修订这三行 |
+| **D-3** | DESIGN.md 三处与代码不符：`:20` 同 README；`:26` 说顶栏只有品牌、搜索、钥匙，实际还有"手机同步"图标（`site-header.tsx:43`）；`:31` 说私人随笔"完整正文直接展开"，实际是超过 300 字先显示摘要再进入独立页（`private-space.tsx:148`） | 同上 | 修订这三行 |
 
 ### 5.3 P2
 
@@ -213,7 +213,7 @@ README 与 DESIGN 写得诚实、具体，"当前边界""已验证与未验证"�
 | R-1 | 搜索索引用 `Promise.all` 加载全部正文（`article-search.tsx:29`），一篇失败则整个索引失败 | 任何一篇文档 `locked` 或加载出错 | 改用 `Promise.allSettled`，逐篇降级 |
 | R-2 | relay 先写图片、再写笔记（`server.ts:204` → `:206`）。笔记失败时该条记为 `rejected`，但已落盘的图片仍在提交列表里 | 图片合法而笔记写入抛错 | 两个都成功后再把文件加入提交列表，或失败时删除已写的图片 |
 | R-3 | 电脑端删掉的笔记，手机再同步时会以 `updated` 状态重新写回（`relay/src/content.ts:151`） | 电脑删文件后手机同步同一篇 | 明确删除语义：按 `previous` 记录视为更新是合理的，但应告知用户，或提供"从电脑删除"的操作 |
-| R-4 | 登录框的开关来自 `location.state.ownerLogin`（`Home.tsx:20`），关闭对话框不会清掉这个 state | 在首页关闭登录框，跳到别的页再按后退，登录框会重新弹出 | 消费后用 `navigate('.', { replace: true, state: null })` 清理，或改用查询参数 |
+| R-4 | 登录框的开关来自 `location.state.ownerLogin`（`Home.tsx:44`），关闭对话框不会清掉这个 state | 在首页关闭登录框，跳到别的页再按后退，登录框会重新弹出 | 消费后用 `navigate('.', { replace: true, state: null })` 清理，或改用查询参数 |
 | R-5 | 文档卡片对非 `fullPage` 文档的点击没有任何效果（`DocumentsPage.tsx:28`） | 索引里出现 `fullPage: false` 的文档 | 目前生成器总是写 `fullPage: true`，可连同 `fullPage` 字段一起移除 |
 
 **X · 扩展性**
@@ -234,7 +234,7 @@ README 与 DESIGN 写得诚实、具体，"当前边界""已验证与未验证"�
 | 编号 | 现象与证据 | 影响 | 建议 |
 |---|---|---|---|
 | P-1 | `public/images/` 有 32 个文件共 4.90 MB，被引用的只有 8 个（2.05 MB）。`toppic/` 12 个文件 1.31 MB 全部未引用，`bggroup/` 11 个里 5 个未引用，另有 6 个零散文件未引用。根因是 `migrate-content.mjs:104` 整目录复制 | 每次发布多传 2.85 MB；`dist/` 共 9.0 MB，图片占 5.0 MB | 生成器输出一份"被引用图片清单"，只复制清单内的文件；删除前请主人确认（决定 3） |
-| P-2 | 解锁时整包下载 `manifest.json`（2.58 MB，gzip 后 1.96 MB）并解密全部 13 张图（`Home.tsx:44` ~ `:51`）。手机端不渲染 `<img>`，这些工作全是浪费 | 手机上解锁慢且耗流量 | 只在桌面端拉取；逐张按需解密 |
+| P-2 | 解锁后后台整包下载 `manifest.json`（2.58 MB，gzip 后 1.96 MB）并解密全部 13 张图（`Home.tsx:64` `loadPrivateImages`）。2026-12-26 起不再阻塞进入：此前要等整包下完才进入，慢网络下实测 144 秒，且任何失败都被弹窗报成"密码不正确"。手机端不渲染 `<img>`，这些工作仍是浪费 | 慢网络下首次解锁后图片要等很久；手机上耗流量 | 只在桌面端拉取；逐张按需解密 |
 | P-3 | 轮播的 7 个 `<img>` 渲染在同一个容器里（`hero-carousel.tsx:64`），都处在视口内，所以桌面首屏会加载全部 7 张，约 1.3 MB | 首屏变重 | 只渲染当前与下一张，或给非当前图设置真实的延迟加载 |
 | P-4 | 私人随笔密文（`encrypted.ts`，24 KB）被打进主包 | 所有访客都会下载 | 改为解锁时动态 `import` |
 | P-5 | 主包 `index-*.js` 392 KB（gzip 后 137 KB），没有进一步拆分 | 目前可接受 | 需要时用 `rollup-plugin-visualizer` 分析后再拆 |

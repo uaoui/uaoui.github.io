@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, FileText, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react'
-import type { JournalEntry } from '@/types/content'
+import type { JournalEntry, PrivateImagesState } from '@/types/content'
+import { useMediaQuery } from '@/hooks/use-media-query'
 
 const MarkdownContent = lazy(() => import('@/components/markdown-content').then((module) => ({ default: module.MarkdownContent })))
 const JOURNAL_PREVIEW_LENGTH = 300
@@ -21,13 +22,17 @@ function getJournalPlainText(entry: JournalEntry) {
 interface PrivateSpaceProps {
   entries: JournalEntry[]
   imageUrls: Record<string, string>
+  imagesState: PrivateImagesState
   onPublic: () => void
   onLogout: () => void
+  onRetryImages: () => void
 }
 
-export function PrivateSpace({ entries, imageUrls, onPublic, onLogout }: PrivateSpaceProps) {
+export function PrivateSpace({ entries, imageUrls, imagesState, onPublic, onLogout, onRetryImages }: PrivateSpaceProps) {
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null)
   const selectedEntry = entries.find((entry) => entry.id === selectedEntryId)
+  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const imagesReady = imagesState === 'ready'
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -41,7 +46,7 @@ export function PrivateSpace({ entries, imageUrls, onPublic, onLogout }: Private
     return entry.format === 'markdown' ? (
       <div className="max-w-2xl text-[0.95rem] text-[#59675d]">
         <Suspense fallback={<p className="text-sm text-[#768078]">正在展开随笔…</p>}>
-          <MarkdownContent markdown={resolveImages(entry.content)} />
+          <MarkdownContent markdown={imagesReady ? resolveImages(entry.content) : entry.content} images={imagesReady} />
         </Suspense>
       </div>
     ) : (
@@ -76,6 +81,22 @@ export function PrivateSpace({ entries, imageUrls, onPublic, onLogout }: Private
       </header>
 
       <main className="site-container py-10 md:py-16">
+        {isDesktop && !imagesReady && (
+          <div
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#dbe3d5] bg-[#f5f8ee] p-4 text-sm leading-6 text-[#59664f]"
+            role="status"
+          >
+            <span>
+              {imagesState === 'loading'
+                ? '随笔已解密，可以阅读。私人图片的密文较大，正在后台下载并解密，期间不显示图片。'
+                : '私人图片下载失败，不影响阅读随笔。'}
+            </span>
+            {imagesState === 'failed' && (
+              <button type="button" className="button-secondary h-9 px-3" onClick={onRetryImages}>重试</button>
+            )}
+          </div>
+        )}
+
         {selectedEntry ? (
           <article className="mx-auto max-w-3xl" aria-labelledby="journal-entry-heading">
             <button type="button" className="button-secondary px-4" onClick={() => setSelectedEntryId(null)}>

@@ -41,8 +41,8 @@ export function OwnerLoginDialog({ open, onOpenChange, onUnlock }: OwnerLoginDia
     try {
       await onUnlock(password)
       onOpenChange(false)
-    } catch {
-      setError('密码不正确，或本地随笔数据已损坏。')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '密码不正确，或本地随笔数据已损坏。')
     } finally {
       setPending(false)
     }

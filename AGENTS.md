@@ -134,20 +134,21 @@ app/
 ## 6. 四条关键数据流
 
 1. **公开内容**：`content/*.md` →（构建时）`scripts/generate-content.mjs` → `publicDocuments[]` 进入主包 → 打开文章时按需加载该 `.md` → 懒加载的 `MarkdownContent` 渲染。搜索在**首次打开搜索框时**加载全部正文并转成纯文本。
-2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD` → 再拉取 `manifest.json`，解密 13 张图片为 Blob URL → 退出时清空状态并撤销 URL。
+2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD` → **立即进入私人空间** → 后台拉取 `manifest.json`（最多 3 次）并解密 13 张图片为 Blob URL，就绪前不渲染图片 → 退出时中止下载、清空状态并撤销 URL。弹窗按真实原因报错（密码不正确 / 非 HTTPS / 数据损坏）；图片下载失败不影响阅读随笔，可点"重试"。不要改回"图片下完再进入"。
 3. **手机同步**：手机打开 relay 托管的 `#/sync` → 6 位配对码换令牌 → `POST /api/sync` → relay 校验、写文件 → 重新生成文档索引 → `git add` 指定文件 → 提交、推送 → 通过 SSE 推送进度。
 4. **构建**：`npm run build` = `generate:content` → `tsc -b` → `vite build`（`base: './'`）。
 
 ## 7. 已知问题（容易误导你的那些）
 
 1. `scripts/verify.mjs:81` 和 `:200` 点击的"查看更多公开文档"链接已经不存在，冒烟验收会在桌面端第 81 行失败。首页的"更多"现在是悬停下拉（`src/components/public-home.tsx:151`），不会跳转到 `/documents`；从首页去完整列表只能走页脚。
-2. `README.md:5`、`:62` 与 `DESIGN.md:20` 描述的"更多 → `#/documents`"与代码不符；`DESIGN.md:26` 漏了顶栏的"手机同步"图标；`DESIGN.md:31` 说私人随笔"直接展开"，代码是超过 300 字先显示摘要、再进入独立页（`src/components/private-space.tsx:126`）；`README.md:137` 提到的"浏览器内新增私人随笔"功能已被移除。
+2. `README.md:5`、`:62` 与 `DESIGN.md:20` 描述的"更多 → `#/documents`"与代码不符；`DESIGN.md:26` 漏了顶栏的"手机同步"图标；`DESIGN.md:31` 说私人随笔"直接展开"，代码是超过 300 字先显示摘要、再进入独立页（`src/components/private-space.tsx:148`）；`README.md:137` 提到的"浏览器内新增私人随笔"功能已被移除。
 3. `relay/relay.config.json:4` 的 `siteUrl` 指向参考站 `https://uaoui.github.io/`，不是主人主页；同步页的"公开主页 ↗"会跳错。
 4. 索引生成器只读 `description`（`scripts/generate-content.mjs:68`），而 12 篇文章用的都是 `excerpt`，手写摘要全部没有生效。
 5. `category: 随笔` 的文章会被生成器**静默排除**；没有 `date` 的文档同样会被静默排除。
 6. **新增私人随笔没有通路**：`scripts/encrypt-private.mjs` 只读 `../reference-blog`，并且硬性要求恰好 12 篇、13 张图（`:80`、`:87`）。手机同步来的"私密随笔"会以**明文**落到 `private-sync/`，不会进入加密包。
 7. 52 个未使用的 shadcn 组件、`DesignDialog`、单篇加密文档（全局只有一个演示密文 `LOCKED_DOCUMENT_PAYLOAD`）都是演示期残留，不要在它们之上继续搭建。
 8. 站点使用根绝对路径（`/images/...`、`/private-assets/...`），只能部署在**域名根**，不能放在 `用户名.github.io/仓库名/` 下。
+9. **GitHub Pages 在主人网络下很慢且不稳定**：2026-12-26 实测，2.58 MB 的 `manifest.json` 在浏览器里下载了 144 秒，小片段请求也会超时。这是 §6 第 2 条"先进入、图片后台加载"的原因；在慢网络下首次解锁后，私人图片要等一会儿才出现，不是解密失败。
 
 完整的问题清单、证据与修法见 `ARCHITECTURE.md` §5。
 
@@ -158,4 +159,4 @@ app/
 - 改了 Markdown 渲染或图片逻辑 → 在 375px 宽度下确认页面里没有 `<img>`。
 - 改了 `src/lib/sync-protocol.ts` → 前端和 relay 一起改，一起测。
 - 改了文档里描述的行为 → 同步更新 `README.md`、`DESIGN.md` 和 `scripts/verify.mjs`。
-- 不要声称"云同步""账号体系""已部署"可用，这些都还没实现。
+- 公开站点已于 2026-12-26 由 Actions 发布到 `https://uaoui.github.io/`；但不要声称"云同步""账号体系"可用，这些都还没实现。

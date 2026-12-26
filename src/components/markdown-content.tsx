@@ -27,8 +27,9 @@ function resolveHref(href = '') {
   return href
 }
 
-export function MarkdownContent({ markdown }: { markdown: string }) {
+export function MarkdownContent({ markdown, images = true }: { markdown: string; images?: boolean }) {
   const isDesktop = useMediaQuery('(min-width: 768px)')
+  const showImages = isDesktop && images
 
   return (
     <div className="markdown-body">
@@ -42,7 +43,7 @@ export function MarkdownContent({ markdown }: { markdown: string }) {
             const external = /^(https?:)?\/\//.test(href ?? '')
             return <a href={resolveHref(href)} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{children}</a>
           },
-          img: ({ src, alt = '', title, width, height }) => isDesktop ? (
+          img: ({ src, alt = '', title, width, height }) => showImages ? (
             <span className="markdown-image">
               <img src={src} alt={alt} title={title} width={width} height={height} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
             </span>
