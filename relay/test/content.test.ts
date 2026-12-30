@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { renderNote, writeImages, writeNote } from '../src/content'
+import { renderNote, updateDocumentTags, writeImages, writeNote } from '../src/content'
 import type { SyncItem } from '../../src/lib/sync-protocol'
 
 const item = (overrides: Partial<SyncItem> = {}): SyncItem => ({
@@ -35,6 +35,7 @@ describe('renderNote', () => {
   it('builds valid frontmatter and keeps the body', () => {
     const markdown = renderNote(item())
     expect(markdown.startsWith('---\n')).toBe(true)
+    expect(markdown).toContain('documentId: "item-1"')
     expect(markdown).toContain('title: "雨天的测试笔记"')
     expect(markdown).toContain('category: "移动端"')
     expect(markdown).toContain('tags: ["test","mobile"]')
@@ -84,6 +85,30 @@ describe('writeNote', () => {
     expect(fs.readFileSync(first.absPath, 'utf8')).toContain('新的内容')
   })
 
+  it('preserves Web-managed tags when the phone syncs body edits', () => {
+    const first = writeNote({ contentRoot, privateRoot, repoRoot: root, item: item() })
+    updateDocumentTags({ documentId: 'item-1', tags: ['Web 标签', '灵感'], previous: first.record, contentRoot, repoRoot: root })
+    const second = writeNote({
+      contentRoot,
+      privateRoot,
+      repoRoot: root,
+      item: item({ content: '手机修改后的正文', updatedAt: '2026-11-24T10:00:00.000Z' }),
+      previous: first.record,
+    })
+    expect(second.status).toBe('updated')
+    const markdown = fs.readFileSync(first.absPath, 'utf8')
+    expect(markdown).toContain('手机修改后的正文')
+    expect(markdown).toContain('tags: ["Web 标签","灵感"]')
+  })
+
+  it('does not treat a Web-only tag edit as a content conflict', () => {
+    const first = writeNote({ contentRoot, privateRoot, repoRoot: root, item: item() })
+    updateDocumentTags({ documentId: 'item-1', tags: ['只在电脑修改'], previous: first.record, contentRoot, repoRoot: root })
+    const second = writeNote({ contentRoot, privateRoot, repoRoot: root, item: item(), previous: first.record })
+    expect(second.status).toBe('unchanged')
+    expect(fs.readFileSync(first.absPath, 'utf8')).toContain('tags: ["只在电脑修改"]')
+  })
+
   it('never overwrites a PC edit; writes a conflict copy instead', () => {
     const first = writeNote({ contentRoot, privateRoot, repoRoot: root, item: item() })
     fs.writeFileSync(first.absPath, `${fs.readFileSync(first.absPath, 'utf8')}\n电脑上补充的内容\n`)
@@ -114,8 +139,28 @@ describe('writeImages', () => {
     expect(() => writeImages({ publicRoot, repoRoot: root, item: item({ images: [{ name: '../evil.jpg', data: 'aGVsbG8=' }] }) })).toThrow(/文件名/)
   })
 
-  it('rejects private essay images instead of publishing them', () => {
+  it('stores private essay images locally in private-sync/images and never publishes them', () => {
     const data = Buffer.from('private').toString('base64')
-    expect(() => writeImages({ publicRoot, repoRoot: root, item: item({ target: 'essay', images: [{ name: 'private.jpg', data }] }) })).toThrow(/私密随笔/)
+    const privateItem = item({
+      target: 'essay',
+      content: '正文\n\n![图片](/images/mobile/private.jpg)',
+      images: [{ name: 'private.jpg', data }],
+    })
+    const result = writeImages({ publicRoot, privateRoot, repoRoot: root, item: privateItem })
+    expect(result.files).toHaveLength(1)
+    expect(fs.existsSync(path.join(privateRoot, 'images', 'private.jpg'))).toBe(true)
+    expect(fs.existsSync(path.join(publicRoot, 'images', 'mobile', 'private.jpg'))).toBe(false)
+
+    const outcome = writeNote({ contentRoot, privateRoot, repoRoot: root, item: privateItem })
+    expect(outcome.isPublic).toBe(false)
+    const markdown = fs.readFileSync(outcome.absPath, 'utf8')
+    expect(markdown).toContain('](../../images/private.jpg)')
+    expect(markdown).not.toContain('/images/mobile/')
+    expect(fs.existsSync(path.resolve(path.dirname(outcome.absPath), '../../images/private.jpg'))).toBe(true)
+  })
+
+  it('keeps public image refs unchanged for public notes', () => {
+    const markdown = renderNote(item({ target: 'note', content: '![图](/images/mobile/a.jpg)' }))
+    expect(markdown).toContain('![图](/images/mobile/a.jpg)')
   })
 })

@@ -160,6 +160,8 @@ const documents = files.map(({ full, kind }) => {
     readTime: `${Math.max(1, Math.round(text.replace(/\s+/g, '').length / 380))} 分钟`,
     fullPage: true,
     sourcePath,
+    ...(typeof data.documentId === 'string' && data.documentId ? { documentId: data.documentId } : {}),
+    ...(Array.isArray(data.tags) ? { tags: data.tags.map(String) } : {}),
     ...(typeof data.cover === 'string' && data.cover ? { cover: data.cover } : {}),
     ...(previewImage ? { previewImage } : {}),
     ...(previewImage && isPortraitImage(previewImage) ? { previewImagePortrait: true } : {}),

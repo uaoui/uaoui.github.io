@@ -14,7 +14,10 @@ export interface DeviceRecord {
 
 export interface NoteRecord {
   path: string
+  /** Hash of the complete last file written by the relay. */
   hash: string
+  /** Hash excluding Web-managed tags; used to detect real content conflicts. */
+  contentHash?: string
   updatedAt: string
 }
 
@@ -158,13 +161,21 @@ export class SyncStore {
     return this.state.notes[itemId]
   }
 
+  listNotes(): Array<{ documentId: string; record: NoteRecord }> {
+    return Object.entries(this.state.notes).map(([documentId, record]) => ({ documentId, record }))
+  }
+
   rememberNote(itemId: string, record: NoteRecord): void {
     this.state.notes[itemId] = record
     this.save()
   }
 
-  recordSync(commit: CommitRecord): void {
+  recordSync(): void {
     this.state.lastSyncAt = new Date().toISOString()
+    this.save()
+  }
+
+  recordDeployment(commit: CommitRecord): void {
     this.state.lastCommit = commit
     this.save()
   }

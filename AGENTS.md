@@ -6,13 +6,14 @@
 
 ## 1. 项目是什么
 
-Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯静态托管；同一仓库里附带一个**局域网同步服务**。由三个可以独立替换的平面组成：
+Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯静态托管；同一仓库里附带**森记原生 Android APP**和一个**局域网同步服务**。由四个可以独立替换的平面组成：
 
 | 平面 | 代码位置 | 信任边界 | 做什么 |
 |---|---|---|---|
 | 公开站点 | `src/`（密文数据除外） | 全部公开 | 首页（混合最新编辑 10 篇，桌面端卡片按 `previewImage` 与 `previewImagePortrait` 显示正文首图/封面缩略图：竖图左图右文、横图上下排版，手机端不渲染 `<img>`）、全部文档（右栏原地阅读）、文章页、全文搜索 |
 | 加密私人空间 | `src/lib/crypto.ts`、`src/data/encrypted.ts`、`public/private-assets/` | 密文公开下发，密钥只存在于浏览器内存 | 主人输入密码后本地解密私人随笔和加密图片，并提供“随笔 + 全部公开文档”混合时间轴（时间轴不公开） |
-| 局域网 relay | `relay/`、`src/pages/SyncPage.tsx` | 仅局域网 + 配对令牌 | 手机写、电脑收：落盘到 `content/` 或 `private-sync/`，可选 git 提交 |
+| 森记 APP | `android/` | 草稿与配对令牌仅保存在手机本地 | 原生 Android 编辑器、统一标签、稳定文档 ID、独立同步与部署操作 |
+| 局域网 relay | `relay/`、`src/pages/SyncPage.tsx` | 仅局域网 + 配对令牌 | 手机写、电脑收：落盘到 `content/` 或 `private-sync/`；仅在用户主动部署时提交、推送 Git |
 
 内容规模：32 篇公开文档（19 篇文章 + 13 篇笔记），全部来自 `content/`；其中「空间说说」分类共 9 篇（7 篇微博提取 + 日月幽而复明、鸡汤有毒）。
 
@@ -65,8 +66,10 @@ Vite 7 + React 19 + TypeScript 的**个人知识空间**，Hash 路由，可纯�
 | `npx tsc -b` | 前端类型检查 | 能 |
 | `npm run typecheck:sync` | relay 类型检查 | 能 |
 | `npm run lint` | ESLint | 否 |
-| `npm run test:sync` | relay 单测，共 18 个 | 否 |
+| `npm run test:sync` | relay 单测，共 22 个 | 否 |
 | `npm run sync` | 启动局域网 relay，端口 5178 | 否 |
+| `npm run build:android` | 构建并签名森记 APK，输出 `android/mori-2.0.apk` | 不适用 |
+| `npm run test:android` | APP 标签、旧数据迁移与私密路由规则测试 | 不适用 |
 | `npm run encrypt:private` | 重新生成私人密文，需要 `OWNER_PASSWORD` | 仅主人本机 |
 | `npm run test:smoke` | Playwright 验收，需要预览服务 + `OWNER_PASSWORD` | 仅主人；**当前已失效**，见 §7 |
 
@@ -123,12 +126,13 @@ app/
 └── verification/            早期截图
 ```
 
-## 6. 四条关键数据流
+## 6. 五条关键数据流
 
 1. **公开内容**：`content/*.md` →（构建时）`scripts/generate-content.mjs` → `publicDocuments[]` 进入主包 → 打开文章时按需加载该 `.md` → 懒加载的 `MarkdownContent` 渲染。搜索在**首次打开搜索框时**加载全部正文并转成纯文本。
-2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD`（当前 25 条）→ **立即进入私人空间**。图片密文存放在小索引 `public/private-assets/index.json`（路径 → file / iv / mime / size / hash）和逐张二进制密文 `blobs/*.bin`（原始 AES-GCM 密文+tag 字节，无 Base64）。**仅桌面端（≥768px）**在当前展示内容涉及图片时才懒加载索引并下载对应单张 `.bin` 解密为 Blob URL（`src/hooks/use-private-images.ts`），逐张就绪逐张渲染（`MarkdownContent` 传 `images={false}` 时只渲染 `blob:` 图），状态提示只出现在对应随笔内，单张失败只重试该张；**手机端不请求索引和图片密文**。退出时中止下载、清空状态并撤销 URL。增量导入微博到私人随笔用 `npm run import:weibo`（`scripts/import-weibo-journal.mjs`，支持 `--dry-run`，只追加不重建，勿用旧的 `encrypt-private.mjs` 覆盖新状态）；导入微博到公开「空间说说」分类用 `npm run import:weibo:public`（写 `content/posts/空间说说/` 与 `public/images/weibo/`，随后运行 `npm run generate:content`）；两个加密脚本都通过 `scripts/lib/private-assets-store.mjs` 写入同一拆分格式。弹窗按真实原因报错（密码不正确 / 非 HTTPS / 数据损坏）。不要改回"图片下完再进入"或整包 manifest。
-3. **手机同步**：手机打开 relay 托管的 `#/sync` → 6 位配对码换令牌 → `POST /api/sync` → relay 校验、写文件 → 重新生成文档索引 → `git add` 指定文件 → 提交、推送 → 通过 SSE 推送进度。
-4. **构建**：`npm run build` = `generate:content` → `tsc -b` → `vite build`（`base: './'`）。
+2. **主人解锁**：密码 → PBKDF2（210,000 次，SHA-256）→ AES-GCM-256 解开 `OWNER_JOURNAL_PAYLOAD`（当前 25 条）→ **立即进入私人空间**。图片密文存放在小索引 `public/private-assets/index.json`（路径 → file / iv / mime / size / hash）和逐张二进制密文 `blobs/*.bin`（原始 AES-GCM 密文+tag 字节，无 Base64）。**仅桌面端（≥768px）**在当前展示内容涉及图片时才懒加载索引并下载对应单张 `.bin` 解密为 Blob URL（`src/hooks/use-private-images.ts`），逐张就绪逐张渲染（`MarkdownContent` 传 `images={false}` 时只渲染 `blob:` 图），状态提示只出现在对应随笔内，单张失败只重试该张；**手机端不请求索引和图片密文**。退出时中止下载、清空状态并撤销 URL。增量导入微博到私人随笔用 `npm run import:weibo`（`scripts/import-weibo-journal.mjs`，支持 `--dry-run`，只追加不重建，勿用旧的 `encrypt-private.mjs` 覆盖新状态）；增量导入**纯文本随笔**用 `npm run import:journal:text -- --file <txt> [--dry-run]`（`scripts/import-journal-notes.mjs`，每条以「YYYY年M月D号」开头，正文里的相对路径图片会一并加密，标题自动取正文前 14 字——开头别写成「数字 + 逗号」，会被当列表序号剥掉）；导入微博到公开「空间说说」分类用 `npm run import:weibo:public`（写 `content/posts/空间说说/` 与 `public/images/weibo/`，随后运行 `npm run generate:content`）；三个加密脚本都通过 `scripts/lib/private-assets-store.mjs` 写入同一拆分格式。弹窗按真实原因报错（密码不正确 / 非 HTTPS / 数据损坏）。不要改回"图片下完再进入"或整包 manifest。
+3. **手机同步**：森记或浏览器同步页通过 6 位配对码换令牌 → `POST /api/sync` → relay 校验、按稳定 `documentId` 写文件、保留 Web 管理的标签 → 重新生成文档索引（索引失败不影响已写入文件的返回结果，会在终端和 SSE 报错）→ 通过 SSE 推送进度；此阶段不执行 Git。私密随笔连同图片只写入 `private-sync/`（图片在 `private-sync/images/`，正文引用改写为 `../../images/<name>` 本地相对路径，绝不写 `public/`）。电脑终端逐篇打印状态与拒绝原因；单篇被拒时 APP 弹窗列出篇名和服务端 `message` 并在列表标红「同步失败」（`lastStatus === "rejected"`），手机端图片丢失或超 3MB 也会提醒。APP 界面只有“标签”，`android/app/src/com/juyao/mori/TagRules.java` 内置当前标签并处理旧 `target` 迁移：私密标签优先派生 `essay`，技术 / 技术栈派生 `tech`，其余派生 `note`，线协议保持不变。Web 标签管理通过 `GET /api/documents` 与 `PATCH /api/documents/:id/tags` 直接修改电脑本地元数据，无需回传 APP。
+4. **独立部署**：用户在森记或浏览器同步页点击“推送部署” → `POST /api/deploy` → relay 只暂存公开内容、公开手机图片与生成的文档索引 → 按配置提交、推送。`RELAY_GIT=0` 时部署被拒绝，同步仍可使用。
+5. **构建**：`npm run build` = `generate:content` → `tsc -b` → `vite build`（`base: './'`）；`npm run build:android` 使用旧工程的免 Gradle 原生 Java 工具链构建并签名森记 APK。
 
 ## 7. 已知问题（容易误导你的那些）
 
@@ -136,7 +140,7 @@ app/
 2. `relay/relay.config.json:4` 的 `siteUrl` 指向参考站 `https://uaoui.github.io/`，不是主人主页；同步页的"公开主页 ↗"会跳错。
 3. 索引生成器只读 `description`（`scripts/generate-content.mjs:68`），而 12 篇文章用的都是 `excerpt`，手写摘要全部没有生效。
 4. `category: 随笔` 的文章会被生成器**静默排除**；没有 `date` 的文档同样会被静默排除。
-5. **新增私人随笔没有通路**：`scripts/encrypt-private.mjs` 只读 `../reference-blog`，并且硬性要求恰好 12 篇、13 张图（`:80`、`:87`）。手机同步来的"私密随笔"会以**明文**落到 `private-sync/`，不会进入加密包。
+5. **新增私人随笔只有一条通路**：`scripts/encrypt-private.mjs` 只读 `../reference-blog`，并且硬性要求恰好 12 篇、13 张图（`:80`、`:87`），不能用来加新篇；新篇要走 `npm run import:journal:text -- --file <txt>`（见 §6 第 2 条）。手机同步来的"私密随笔"会以**明文**落到 `private-sync/`，**不会自动**进入加密包，需整理成带「YYYY年M月D号」前缀的文本后再导入。
 6. 52 个未使用的 shadcn 组件、`DesignDialog`、单篇加密文档（全局只有一个演示密文 `LOCKED_DOCUMENT_PAYLOAD`）都是演示期残留，不要在它们之上继续搭建。
 7. 站点使用根绝对路径（`/images/...`、`/private-assets/...`），只能部署在**域名根**，不能放在 `用户名.github.io/仓库名/` 下。
 8. **GitHub Pages 在主人网络下很慢且不稳定**：2026-12-26 实测，旧的 2.58 MB 整包 `manifest.json` 在浏览器里下载了 144 秒，小片段请求也会超时。已改为拆包按需加载（索引约 6 KB，单图几十到几百 KB），慢网络下单篇内的图片仍可能要等一会儿才出现，但不再互相阻塞，也不是解密失败。

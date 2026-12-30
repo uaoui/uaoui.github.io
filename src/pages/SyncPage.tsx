@@ -85,6 +85,7 @@ export default function SyncPage() {
   const [pairError, setPairError] = useState('')
   const [queue, setQueue] = useState<SyncItem[]>(() => readJson<SyncItem[]>('mori.sync.queue', []))
   const [syncing, setSyncing] = useState(false)
+  const [deploying, setDeploying] = useState(false)
   const [progress, setProgress] = useState(0)
   const [phaseText, setPhaseText] = useState('')
   const [history, setHistory] = useState<HistoryEntry[]>(() => readJson<HistoryEntry[]>('mori.sync.history', []))
@@ -321,21 +322,22 @@ export default function SyncPage() {
         body: JSON.stringify({ deviceId, clientTime: new Date().toISOString(), items: queue }),
       }, 120_000)
       const written = result.files.filter((file) => ['created', 'updated', 'conflict'].includes(file.status)).length
-      setQueue((items) => items.filter((_, index) => result.files[index]?.status === 'rejected'))
+      const rejected = result.files.filter((file) => file.status === 'rejected')
+      const byId = new Map(result.files.map((file) => [file.documentId, file]))
+      setQueue((items) => items.filter((item) => byId.get(item.id)?.status === 'rejected'))
       setProgress(100)
       const hasPrivateOnly = written > 0 && result.files.every((file) => file.scope === 'private' || file.status === 'rejected')
-      const nextPhase = result.commit
-        ? result.commit.pushed ? `已推送到 GitHub · ${result.commit.sha}` : `已提交到本地 · ${result.commit.sha}`
-        : hasPrivateOnly ? '私密随笔已写入本机，未进入公开站点'
-          : written ? `已写入 ${written} 条笔记${queue.some((item) => item.target !== 'essay') ? '，文档索引已更新' : ''}`
-            : '没有需要同步的内容'
+      const rejectedDetail = rejected.map((file) => `《${file.title || '无标题'}》${file.message ? `（${file.message}）` : ''}`).join('、')
+      const nextPhase = rejected.length > 0
+        ? `${written} 条已写入，${rejected.length} 条未同步：${rejectedDetail}`
+        : hasPrivateOnly
+          ? '私密随笔已仅写入本机，未进入公开站点'
+          : written ? `已仅同步 ${written} 条内容到电脑，尚未推送部署` : '电脑端已是最新内容，尚未推送部署'
       setPhaseText(nextPhase)
-      setHistory((items) => [{ at: new Date().toISOString(), text: nextPhase, ok: true }, ...items])
-      notify(result.commit?.pushed ? '同步完成，GitHub 正在部署' : '同步完成')
-      if (result.commit) {
-        const info = await request<ServerInfo>('/api/info', token)
-        setServer(info)
-      }
+      setHistory((items) => [{ at: new Date().toISOString(), text: nextPhase, ok: rejected.length === 0 }, ...items])
+      notify(rejected.length > 0 ? `有 ${rejected.length} 条未同步成功，原因已写入同步记录` : '同步完成，尚未推送部署')
+      const info = await request<ServerInfo>('/api/info', token)
+      setServer(info)
     } catch (error) {
       const text = errorMessage(error)
       setPhaseText(text)
@@ -350,6 +352,35 @@ export default function SyncPage() {
         setSyncing(false)
         progressTimer.current = window.setTimeout(() => setProgress(0), 1600)
       }, 500)
+    }
+  }
+
+  async function deployNow() {
+    if (deploying || syncing) return
+    if (!online || !paired) {
+      notify('请先连接并配对电脑')
+      return
+    }
+    setDeploying(true)
+    setPhaseText('正在把电脑端当前内容推送到 GitHub…')
+    try {
+      const result = await request<{ ok: boolean; sha?: string; message: string; detail?: string }>('/api/deploy', token, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }, 200_000)
+      if (!result.ok) throw new Error(`${result.message}${result.detail ? `：${result.detail}` : ''}`)
+      const text = `${result.message}${result.sha ? ` · ${result.sha}` : ''}，Pages 正在构建`
+      setPhaseText(text)
+      setHistory((items) => [{ at: new Date().toISOString(), text, ok: true }, ...items])
+      notify('推送部署成功')
+      setServer(await request<ServerInfo>('/api/info', token))
+    } catch (error) {
+      const text = errorMessage(error)
+      setPhaseText(text)
+      setHistory((items) => [{ at: new Date().toISOString(), text, ok: false }, ...items])
+      notify(`部署失败：${text}`)
+    } finally {
+      setDeploying(false)
     }
   }
 
@@ -424,7 +455,7 @@ export default function SyncPage() {
 
             <section className="sync-card sync-info-card">
               <h2>公开与私密，各有去处</h2>
-              <p>技术文章和公开笔记会更新文档索引，并可按配置提交到 Git；私密随笔只写入电脑的 <code>private-sync/</code> 目录，不进入公开构建或 Git 提交。</p>
+              <p>技术文章和公开笔记会更新文档索引，并可按配置提交到 Git；私密随笔连同图片只写入电脑的 <code>private-sync/</code> 目录（图片在 <code>private-sync/images/</code>），不进入公开构建或 Git 提交。单篇写入失败会在上方和历史记录里列出篇名与原因。</p>
             </section>
 
             <section className="sync-card sync-muted-card">
@@ -462,7 +493,7 @@ export default function SyncPage() {
                 className={`sync-orb ${syncing ? 'is-syncing' : ''} ${progress > 0 ? 'has-progress' : ''}`}
                 style={{ '--progress': `${progressPercent}%` } as React.CSSProperties}
                 type="button"
-                disabled={syncing || !online}
+                disabled={syncing || deploying || !online}
                 onClick={syncNow}
                 aria-label={syncing ? `正在同步 ${progressPercent}%` : `一键同步 ${queue.length} 条笔记`}
               >
@@ -479,6 +510,12 @@ export default function SyncPage() {
                 {server?.siteUrl && <a href={server.siteUrl} target="_blank" rel="noreferrer">公开主页 ↗</a>}
               </div>
             </section>
+
+            <button type="button" className="sync-deploy" onClick={deployNow} disabled={deploying || syncing || !online}>
+              {deploying ? <LoaderCircle className="sync-spin" size={17} aria-hidden="true" /> : <span aria-hidden="true">↑</span>}
+              {deploying ? '正在推送部署…' : '推送部署到 GitHub'}
+              <small>发布电脑端当前公开内容</small>
+            </button>
 
             <section className="sync-card" id="sync-composer">
               <div className="sync-card-head">

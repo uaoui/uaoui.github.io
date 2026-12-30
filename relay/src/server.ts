@@ -12,6 +12,9 @@ import {
   LIMITS,
   PROTOCOL_VERSION,
   SYNC_TARGETS,
+  type DeployResponse,
+  type DocumentsResponse,
+  type DocumentTagsResponse,
   type PairResponse,
   type ServerInfo,
   type SyncProgressEvent,
@@ -19,11 +22,11 @@ import {
 } from '../../src/lib/sync-protocol'
 import { isPrivateAddress, lanAddresses, readGitToken, type RelayConfig } from './config'
 import { SyncStore } from './store'
-import { writeImages, writeNote } from './content'
-import { commitAndPush } from './git'
+import { readManagedDocument, updateDocumentTags, writeImages, writeNote } from './content'
+import { deployCurrentContent } from './git'
 
 const run = promisify(execFile)
-export const RELAY_VERSION = '2.0.0'
+export const RELAY_VERSION = '3.0.0'
 
 const PairBody = z.object({
   code: z.string().min(4).max(8),
@@ -37,7 +40,7 @@ const SyncItemSchema = z.object({
   id: z.string().min(1).max(80),
   title: z.string().max(LIMITS.maxTitleChars),
   content: z.string().max(LIMITS.maxItemBytes),
-  tags: z.array(z.string().max(24)).max(12),
+  tags: z.array(z.string().max(LIMITS.maxTagChars)).max(LIMITS.maxTagsPerItem),
   target: z.enum(['essay', 'tech', 'note']),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -51,6 +54,10 @@ const SyncBody = z.object({
   deviceId: z.string().max(80),
   clientTime: z.string().max(40),
   items: z.array(SyncItemSchema).max(LIMITS.maxItems),
+})
+
+const TagsBody = z.object({
+  tags: z.array(z.string().trim().min(1).max(LIMITS.maxTagChars)).max(LIMITS.maxTagsPerItem),
 })
 
 export interface BuildServerOptions {
@@ -79,6 +86,7 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
   const subscribers = new Set<(event: SyncProgressEvent) => void>()
   const pairAttempts = new Map<string, PairAttempt>()
   let syncing = false
+  let deploying = false
   let lastEvent: SyncProgressEvent | undefined
 
   const lanUrls = () => lanAddresses().map((ip) => `http://${ip}:${config.port}`)
@@ -102,6 +110,12 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
     for (const send of subscribers) send(event)
   }
 
+  const regenerateContent = async () => {
+    const script = path.join(config.repoRoot, 'scripts', 'generate-content.mjs')
+    if (!fs.existsSync(script)) return
+    await run(process.execPath, [script], { cwd: config.repoRoot, timeout: 60_000, windowsHide: true })
+  }
+
   const tokenFrom = (request: FastifyRequest): string | undefined => {
     const header = request.headers.authorization
     if (header?.startsWith('Bearer ')) return header.slice('Bearer '.length).trim()
@@ -113,7 +127,7 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
   app.addHook('onRequest', async (request, reply) => {
     const ip = request.socket.remoteAddress
     if (!config.allowWan && !isPrivateAddress(ip)) return reply.code(403).send({ error: '仅允许局域网访问' })
-    if (request.url.startsWith('/api/') && request.method === 'POST') {
+    if (request.url.startsWith('/api/') && ['POST', 'PATCH'].includes(request.method)) {
       const contentType = request.headers['content-type'] ?? ''
       if (!contentType.includes('application/json')) return reply.code(415).send({ error: '需要 application/json' })
     }
@@ -122,7 +136,7 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
 
   await app.register(cors, {
     origin: true,
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600,
   })
@@ -181,7 +195,7 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
     const device = deviceFrom(request)
     if (!device) return reply.code(401).send({ error: '未配对或令牌已失效' })
     syncStore.touchDevice(device.id)
-    if (syncing) return reply.code(409).send({ error: '上一次同步还在进行中' })
+    if (syncing || deploying) return reply.code(409).send({ error: '另一项同步或部署任务还在进行中' })
 
     const parsed = SyncBody.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send({ error: '同步数据格式不正确', details: parsed.error.issues })
@@ -192,17 +206,16 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
     syncing = true
     const started = Date.now()
     try {
-      broadcast('received', `收到 ${items.length} 条笔记`)
+      const stamp = () => new Date().toLocaleTimeString('zh-CN', { hour12: false })
+      console.log(`[${stamp()}] [sync] 收到 ${items.length} 条笔记，仅写入电脑（设备 ${device.name || device.id}）`)
+      broadcast('received', `收到 ${items.length} 条笔记，仅写入电脑`)
       const results: SyncResponse['files'] = []
-      const files: string[] = []
       let publicChanges = false
-      let privateChanges = false
 
       for (const [index, item] of items.entries()) {
         broadcast('writing', `正在写入 ${index + 1}/${items.length}：${item.title || '无标题'}`)
         try {
-          const imageResult = writeImages({ publicRoot: config.publicRoot, repoRoot: config.repoRoot, item })
-          if (imageResult.files.length) files.push(...imageResult.files)
+          writeImages({ publicRoot: config.publicRoot, privateRoot: config.privateRoot, repoRoot: config.repoRoot, item })
           const outcome = writeNote({
             contentRoot: config.contentRoot,
             privateRoot: config.privateRoot,
@@ -212,63 +225,104 @@ export async function buildServer({ config, store }: BuildServerOptions): Promis
           })
           syncStore.rememberNote(item.id, outcome.record)
           results.push({
+            documentId: item.id,
             path: outcome.relPath,
             title: item.title,
             status: outcome.status,
-            message: imageResult.files.length ? `${outcome.message ?? ''} +${imageResult.files.length} 张图片`.trim() : outcome.message,
+            message: outcome.message,
             scope: outcome.isPublic ? 'public' : 'private',
           })
-          if (['created', 'updated', 'conflict'].includes(outcome.status)) {
-            if (outcome.isPublic) {
-              files.push(outcome.relPath)
-              publicChanges = true
-            } else {
-              privateChanges = true
-            }
-          }
+          if (outcome.isPublic && ['created', 'updated', 'conflict'].includes(outcome.status)) publicChanges = true
+          console.log(`[${stamp()}] [sync]   ✓ [${outcome.status}] ${item.title || '无标题'} -> ${outcome.relPath}${outcome.message ? `（${outcome.message}）` : ''}`)
         } catch (error) {
-          results.push({ path: '', title: item.title, status: 'rejected', message: error instanceof Error ? error.message : String(error) })
+          const reason = error instanceof Error ? error.message : String(error)
+          console.error(`[${stamp()}] [sync]   ✗ [rejected] ${item.title || '无标题'}：${reason}`)
+          results.push({ documentId: item.id, path: '', title: item.title, status: 'rejected', message: reason })
         }
       }
 
+      let indexError = ''
       if (publicChanges) {
-        const script = path.join(config.repoRoot, 'scripts', 'generate-content.mjs')
-        if (fs.existsSync(script)) {
-          broadcast('writing', '正在更新文档索引…')
-          await run(process.execPath, [script], { cwd: config.repoRoot, timeout: 60_000, windowsHide: true })
-          files.push('src/data/public-documents.ts')
+        broadcast('writing', '正在更新电脑端文档索引…')
+        try {
+          await regenerateContent()
+          console.log(`[${stamp()}] [sync]   公开文档索引已更新`)
+        } catch (error) {
+          indexError = error instanceof Error ? error.message : String(error)
+          console.error(`[${stamp()}] [sync]   ✗ 公开文档索引更新失败（文件已写入磁盘）：${indexError}`)
         }
       }
-
-      let commit: SyncResponse['commit']
-      if (files.length) {
-        broadcast('committing', '正在提交到 git…')
-        const message = `sync: 手机同步 ${files.length} 个文件（${device.name}）`
-        const outcome = await commitAndPush(files, message, {
-          repoRoot: config.repoRoot,
-          git: config.git,
-          token: readGitToken(config.tokenFile),
-        })
-        if (outcome.sha) {
-          commit = { sha: outcome.sha, message: outcome.message, pushed: outcome.pushed }
-          syncStore.recordSync({ sha: outcome.sha, message: outcome.message, pushed: outcome.pushed, at: new Date().toISOString() })
-        }
-        broadcast('pushing', outcome.pushed ? '已推送到 GitHub，Pages 正在构建' : outcome.message)
-      } else {
-        const message = privateChanges && !publicChanges
-          ? '私密随笔已仅写入本机，不进入公开构建或 Git 提交'
-          : items.length ? '没有需要提交的改动' : '没有待同步的笔记'
-        broadcast('committing', message)
-      }
-
-      broadcast('done', `同步完成，用时 ${((Date.now() - started) / 1000).toFixed(1)}s`)
-      return { ok: true, received: items.length, files: results, commit, serverTime: new Date().toISOString() } satisfies SyncResponse
+      syncStore.recordSync()
+      const message = indexError
+        ? `文件已写入电脑，但公开索引更新失败：${indexError}`
+        : `已仅同步到电脑，用时 ${((Date.now() - started) / 1000).toFixed(1)}s；尚未推送部署`
+      console.log(`[${stamp()}] [sync] 本次结束：${results.filter((file) => file.status !== 'rejected').length}/${items.length} 成功。${message}`)
+      broadcast(indexError ? 'error' : 'done', message)
+      return { ok: true, received: items.length, files: results, serverTime: new Date().toISOString() } satisfies SyncResponse
     } catch (error) {
       broadcast('error', error instanceof Error ? error.message : '同步失败')
+      console.error(`[sync] 同步失败：${error instanceof Error ? (error.stack ?? error.message) : String(error)}`)
       app.log.error(error)
-      return reply.code(500).send({ error: '同步失败，请查看电脑端日志' })
+      return reply.code(500).send({ error: `同步失败：${error instanceof Error ? error.message : '请查看电脑端日志'}` })
     } finally {
       syncing = false
+    }
+  })
+
+  app.post(API.deploy, async (request, reply) => {
+    const device = deviceFrom(request)
+    if (!device) return reply.code(401).send({ error: '未配对或令牌已失效' })
+    syncStore.touchDevice(device.id)
+    if (syncing || deploying) return reply.code(409).send({ error: '另一项同步或部署任务还在进行中' })
+    deploying = true
+    try {
+      broadcast('writing', '正在整理电脑端当前公开内容…')
+      await regenerateContent()
+      broadcast('committing', '正在提交电脑端内容…')
+      const outcome = await deployCurrentContent({
+        repoRoot: config.repoRoot,
+        git: config.git,
+        token: readGitToken(config.tokenFile),
+      })
+      const at = new Date().toISOString()
+      if (outcome.sha) syncStore.recordDeployment({ sha: outcome.sha, message: outcome.message, pushed: outcome.pushed, at })
+      broadcast(outcome.pushed ? 'done' : 'error', outcome.pushed ? `${outcome.message}，GitHub Pages 正在构建` : outcome.message)
+      const response: DeployResponse = { ok: outcome.pushed, ...outcome, deployedAt: at }
+      return response
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '部署失败'
+      console.error(`[deploy] 部署失败：${error instanceof Error ? (error.stack ?? message) : message}`)
+      broadcast('error', message)
+      return reply.code(500).send({ error: `部署失败：${message}` })
+    } finally {
+      deploying = false
+    }
+  })
+
+  app.get(API.documents, async (request, reply) => {
+    const device = deviceFrom(request)
+    if (!device) return reply.code(401).send({ error: '请先在手机同步页完成电脑配对' })
+    const documents = syncStore.listNotes()
+      .map(({ documentId, record }) => readManagedDocument({ documentId, previous: record, contentRoot: config.contentRoot, repoRoot: config.repoRoot }))
+      .filter((document) => document !== undefined)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title, 'zh-CN'))
+    return { documents } satisfies DocumentsResponse
+  })
+
+  app.patch(`${API.documents}/:id/tags`, async (request, reply) => {
+    const device = deviceFrom(request)
+    if (!device) return reply.code(401).send({ error: '请先在手机同步页完成电脑配对' })
+    const { id } = request.params as { id: string }
+    const previous = syncStore.noteFor(id)
+    if (!previous) return reply.code(404).send({ error: '找不到这个文档 ID' })
+    const parsed = TagsBody.safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send({ error: '标签格式不正确，最多 12 个、每个 24 字' })
+    try {
+      const document = updateDocumentTags({ documentId: id, tags: parsed.data.tags, previous, contentRoot: config.contentRoot, repoRoot: config.repoRoot })
+      await regenerateContent()
+      return { ok: true, document } satisfies DocumentTagsResponse
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : '标签保存失败' })
     }
   })
 
@@ -327,9 +381,9 @@ function pairPage({ mobileUrl, code, expiresAt, qr, name }: { mobileUrl: string;
   const minutes = Math.max(0, Math.round((expiresAt - Date.now()) / 60000))
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(name)} · 手机同步</title>
+<title>${escapeHtml(name)} · 森记配对</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f6f2;color:#17211c;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}.card{width:min(92vw,640px);padding:36px;border:1px solid #dce2db;border-radius:20px;background:#fbfcfa;box-shadow:0 24px 70px rgba(23,33,28,.09);text-align:center}h1{margin:0 0 8px;font-size:24px}p{margin:0;color:#647068;font-size:14px;line-height:1.7}.qr{margin:24px auto;width:260px;height:260px;padding:14px;border:1px solid #e0e5df;border-radius:16px;background:#fff}.qr img{width:100%;height:100%;display:block}.code{font-family:ui-monospace,Consolas,monospace;font-size:34px;letter-spacing:.28em;color:#587334;margin:8px 0}.url{margin-top:18px;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;color:#405448}.hint{margin-top:16px;font-size:12px}a{display:inline-block;margin-top:18px;color:#405448}</style></head>
-<body><main class="card"><h1>MORI · 手机一键同步</h1><p>${escapeHtml(name)} · 用手机相机扫码，或手动打开下面的地址</p><div class="qr"><img alt="手机同步配对二维码" src="${qr}"></div><div class="code">${code}</div><p>配对码 ${minutes} 分钟内有效</p><div class="url">${escapeHtml(mobileUrl)}</div><p class="hint">手机与电脑需要连接同一个 Wi-Fi。私密随笔只写入本机，技术文章和公开笔记可提交到 Git。</p><a href="/">打开博客首页</a></main></body></html>`
+<body><main class="card"><h1>森记 · 连接电脑</h1><p>${escapeHtml(name)} · 用森记 APP 扫码，或手机浏览器打开下面的地址</p><div class="qr"><img alt="森记配对二维码" src="${qr}"></div><div class="code">${code}</div><p>配对码 ${minutes} 分钟内有效</p><div class="url">${escapeHtml(mobileUrl)}</div><p class="hint">同步只写入电脑；点击「推送部署」才会发布。私密随笔始终只写入本机。</p><a href="/">打开博客首页</a></main></body></html>`
 }
 
 function fallbackPage(): string {

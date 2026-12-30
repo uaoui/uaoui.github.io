@@ -35,37 +35,40 @@ async function git(args: string[], options: GitRunOptions): Promise<string> {
   return stdout.trim()
 }
 
-export async function commitAndPush(files: string[], message: string, options: GitRunOptions): Promise<GitOutcome> {
+/** Commit only public content, then push the computer's current HEAD explicitly. */
+export async function deployCurrentContent(options: GitRunOptions): Promise<GitOutcome> {
   const { git: config } = options
-  if (!config.enabled) return { committed: false, pushed: false, message: 'git 同步已关闭', detail: 'RELAY_GIT=0' }
+  if (!config.enabled) return { committed: false, pushed: false, message: 'Git 部署已关闭', detail: 'RELAY_GIT=0' }
 
   try {
     await git(['rev-parse', '--is-inside-work-tree'], options)
   } catch {
-    return { committed: false, pushed: false, message: '当前目录不是 git 仓库', detail: options.repoRoot }
+    return { committed: false, pushed: false, message: '当前目录不是 Git 仓库', detail: options.repoRoot }
   }
 
-  if (files.length) await git(['add', '--', ...files], options)
-  const staged = await git(['diff', '--cached', '--name-only'], options)
-  if (!staged) {
-    const sha = await git(['rev-parse', '--short', 'HEAD'], options).catch(() => undefined)
-    return { committed: false, sha, pushed: false, message: '没有需要提交的改动' }
-  }
-
-  await git([
-    '-c', `user.name=${config.authorName}`,
-    '-c', `user.email=${config.authorEmail}`,
-    'commit', '-m', message,
-  ], options)
-  const sha = await git(['rev-parse', '--short', 'HEAD'], options)
-
-  if (!config.push) return { committed: true, sha, pushed: false, message: '已提交到本地，未推送' }
-
+  let committed = false
   try {
-    await git([...authArgs(options.token), 'push', config.remote, `HEAD:${config.branch}`], options)
-    return { committed: true, sha, pushed: true, message: '已提交并推送到 GitHub' }
+    await git(['add', '--', 'content', 'public/images/mobile', 'src/data/public-documents.ts'], options)
+    const staged = await git(['diff', '--cached', '--name-only'], options)
+    if (staged) {
+      await git([
+        '-c', `user.name=${config.authorName}`,
+        '-c', `user.email=${config.authorEmail}`,
+        'commit', '-m', 'deploy: 发布电脑端内容',
+      ], options)
+      committed = true
+    }
+    const sha = await git(['rev-parse', '--short', 'HEAD'], options)
+    if (!config.push) return { committed, sha, pushed: false, message: committed ? '已提交到本地，自动推送已关闭' : '没有新改动，自动推送已关闭' }
+    try {
+      await git([...authArgs(options.token), 'push', config.remote, `HEAD:${config.branch}`], options)
+      return { committed, sha, pushed: true, message: committed ? '已提交并推送到 GitHub' : '当前内容已推送到 GitHub' }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      return { committed, sha, pushed: false, message: committed ? '已提交到本地，但推送失败' : '推送失败', detail: detail.slice(0, 600) }
+    }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return { committed: true, sha, pushed: false, message: '已提交到本地，但推送失败', detail: detail.slice(0, 600) }
+    return { committed, pushed: false, message: '部署失败，电脑端内容已保留', detail: detail.slice(0, 600) }
   }
 }

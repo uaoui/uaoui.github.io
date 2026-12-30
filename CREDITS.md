@@ -23,10 +23,11 @@
 ## 手机同步参考实现
 
 - 手机同步交互与局域网服务按用户指定的参考站 `https://uaoui.github.io/` 及其公开源码移植，适配为当前项目的 React、Markdown 目录和隐私边界。
-- 保留了配对码、设备令牌、离线队列、冲突副本、图片协议和 Git 提交流程；未复制参考站的图片、字体或 Android APK。
+- 保留了配对码、设备令牌、离线队列、冲突副本和图片协议，并改为本地同步、Web 标签管理与独立 Git 部署；未复制参考站的图片、字体或 Android APK。
 
 ## 字体与图标
 
+- 森记 APP 图标「暗线亮星」由本次设计过程中生成的候选方案经主人选定后，使用 Pillow 以纯色重新绘制；不包含外部图片素材或生成标识。
 - 界面图标：Lucide，ISC License。
 - 英文字体：Manrope Variable，SIL Open Font License。
 - 中文使用本机 PingFang SC、Hiragino Sans GB、Microsoft YaHei 等系统字体栈。

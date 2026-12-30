@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ArrowLeft, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { DocumentTagsManager } from '@/components/document-tags-manager'
 import { publicDocuments } from '@/data/public-documents'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { loadDocumentMarkdown } from '@/lib/content-loader'
@@ -261,6 +262,11 @@ export default function DocumentsPage() {
                     {selectedDocument.title}
                   </h1>
                   <p className="mt-4 text-sm leading-7 text-[#647068] sm:text-base">{selectedDocument.summary}</p>
+                  {selectedDocument.tags && selectedDocument.tags.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-2" aria-label="文档标签">
+                      {selectedDocument.tags.map((tag) => <span key={tag} className="rounded-full bg-[#eef3e9] px-3 py-1 text-xs text-[#52683b]">#{tag}</span>)}
+                    </div>
+                  )}
                 </header>
 
                 <div className="mt-8">
@@ -329,6 +335,8 @@ export default function DocumentsPage() {
                   </h1>
                   <p className="mt-2 text-sm text-[#7b877e]">{filteredDocuments.length} 篇文档</p>
                 </header>
+
+                <DocumentTagsManager />
 
                 <p className="sr-only" aria-live="polite">当前显示 {filteredDocuments.length} 篇文档</p>
 

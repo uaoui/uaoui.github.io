@@ -24,6 +24,8 @@ export interface PublicDocument {
   updatedDate?: string
   readTime: string
   sourcePath: string
+  documentId?: string
+  tags?: string[]
   cover?: string
   previewImage?: string
   previewImagePortrait?: boolean

@@ -1,0 +1,245 @@
+.tag-manager {
+  margin-top: 24px;
+  overflow: hidden;
+  border: 1px solid #d9e2d3;
+  border-radius: 16px;
+  background: #f7faf4;
+}
+
+.tag-manager button,
+.tag-manager input {
+  font: inherit;
+}
+
+.tag-manager-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  padding: 12px 16px;
+  color: #33472e;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tag-manager-toggle > span:first-child {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag-manager-toggle > svg {
+  color: #748078;
+  transition: transform 160ms ease;
+}
+
+.tag-manager-toggle > svg.is-open {
+  transform: rotate(180deg);
+}
+
+.tag-manager-local {
+  border-radius: 999px;
+  background: #eaf2dc;
+  padding: 4px 8px;
+  color: #587334;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.tag-manager-body {
+  border-top: 1px solid #dfe6da;
+  padding: 16px;
+}
+
+.tag-manager-intro {
+  margin: 0 0 16px;
+  color: #647068;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.tag-manager-pair > label,
+.tag-manager-editor > label {
+  display: block;
+  margin-bottom: 8px;
+  color: #526158;
+  font-size: 12px;
+}
+
+.tag-manager-pair > div,
+.tag-manager-editor > div {
+  display: flex;
+  gap: 8px;
+}
+
+.tag-manager input {
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  border: 1px solid #ccd5cb;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  padding: 9px 12px;
+  color: #17211c;
+  font-size: 14px;
+}
+
+.tag-manager input:focus {
+  border-color: #71865a;
+  box-shadow: 0 0 0 3px rgb(159 202 66 / 20%);
+}
+
+.tag-manager-pair button,
+.tag-manager-save {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: #1c2a21;
+  padding: 0 16px;
+  color: #f7faf6;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tag-manager button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.tag-manager-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #647068;
+  font-size: 12px;
+}
+
+.tag-manager-spin {
+  animation: tag-manager-spin .9s linear infinite;
+}
+
+@keyframes tag-manager-spin {
+  to { transform: rotate(360deg); }
+}
+
+.tag-manager-empty {
+  border: 1px dashed #cfd9c9;
+  border-radius: 10px;
+  padding: 20px;
+  color: #748078;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.tag-manager-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-manager-list > li {
+  border: 1px solid #dfe5dd;
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px;
+}
+
+.tag-manager-doc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tag-manager-doc-head h2 {
+  margin: 0;
+  color: #25342a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tag-manager-doc-head code {
+  display: block;
+  margin-top: 3px;
+  color: #8a958d;
+  font-size: 9px;
+}
+
+.tag-manager-doc-head > button,
+.tag-manager-cancel {
+  display: inline-flex;
+  min-height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  color: #587334;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.tag-manager-tags {
+  display: flex;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-manager-tags > span {
+  border-radius: 999px;
+  background: #eef3e9;
+  padding: 4px 9px;
+  color: #52683b;
+  font-size: 11px;
+}
+
+.tag-manager-tags > .tag-manager-none {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  padding-left: 0;
+  color: #939d96;
+}
+
+.tag-manager-editor {
+  margin-top: 12px;
+}
+
+.tag-manager-editor > div {
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+.tag-manager-error,
+.tag-manager-notice {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tag-manager-error { color: #a13932; }
+.tag-manager-notice { color: #587334; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-manager-spin { animation: none; }
+  .tag-manager-toggle > svg { transition: none; }
+}

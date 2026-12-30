@@ -7,6 +7,8 @@
     "dev": "vite",
     "generate:content": "node scripts/generate-content.mjs",
     "build": "npm run generate:content && tsc -b && vite build",
+    "build:android": "powershell -ExecutionPolicy Bypass -File android/build.ps1",
+    "test:android": "powershell -ExecutionPolicy Bypass -File android/test-tag-rules.ps1",
     "sync": "tsx relay/src/main.ts",
     "sync:dev": "tsx watch relay/src/main.ts",
     "test:sync": "vitest run relay/test",

@@ -20,7 +20,15 @@ npm run build
 npm run preview
 ```
 
-## 手机同步（局域网）
+## 森记 APP 与手机同步（局域网）
+
+「森记」是沿用 MORI 视觉风格的原生 Android 编辑器，包名 `com.juyao.mori`，支持 Android 7.0 及以上。构建安装包：
+
+```bash
+npm run build:android
+```
+
+APK 输出到 `android/mori-2.0.apk`，并复制一份到 `public/downloads/mori-2.0.apk` 供本地下载。也可以继续使用浏览器同步页。
 
 先在电脑上构建并启动同步服务：
 
@@ -29,18 +37,23 @@ npm run build
 npm run sync
 ```
 
-终端会显示局域网地址、二维码和 6 位配对码。手机与电脑连接同一 Wi-Fi 后，扫码或点击网站右上角“手机同步”（位于搜索后面）进入面板。公开静态页面只提供连接指引，真正接收内容时必须运行电脑端服务。
+终端会显示局域网地址、二维码和 6 位配对码。手机与电脑连接同一 Wi-Fi 后，在森记中填写电脑地址并配对；浏览器可扫码或点击网站右上角“手机同步”（位于搜索后面）进入面板。公开静态页面只提供连接指引，真正接收内容时必须运行电脑端服务。
 
-- 手机端支持离线草稿、编辑、删除、刷新恢复、配对令牌保存、一键同步、进度与历史记录。
-- “技术”写入 `content/posts/技术栈/`，“笔记”写入 `content/notes/移动端/`；同步后自动更新公开文档索引，并按 `relay/relay.config.json` 提交、推送 Git。
-- “私密随笔”只写入已被 Git 忽略的 `private-sync/`，不会进入公开文档、构建产物或 Git 提交。
-- 同名内容会自动改名；电脑原文被修改后会保留冲突副本，不会直接覆盖。
+- 森记支持离线草稿、编辑、删除、刷新恢复、统一标签、配对令牌保存、待同步列表、进度与历史记录。标签区内置「笔记、技术、技术栈、私密随笔」和当前 Web 正文标签 `problem`、`空间说说`、`daily`、`github`、`vuepress`，首次同步前仍可添加自定义标签。
+- 文档首次保存时生成稳定 UUID，并写入 Markdown 的 `documentId`；APP 与电脑 relay 共用该 ID，不依赖可变的文件名识别文档。
+- 图片使用 Android 13 及以上的系统照片选择器，以方形缩略图网格展示，支持一次选择最多 8 张，无需申请相册权限；旧安卓版本使用兼容的文档选择器。图片仍在后台压缩、转向后插入正文。
+- APP 不再单独显示“去向”：含“技术 / 技术栈”标签时写入 `content/posts/技术栈/`，其余公开标签写入 `content/notes/移动端/`；含“私密随笔”时始终优先写入本地私密目录。`target` 仅是由标签派生的内部同步字段。之后在 Web 全部文档页的“电脑端标签管理”中按文档 ID 修改，标签只保存到电脑，无需回传 APP。手机再次同步标题或正文时会保留 Web 端标签。
+- **同步到电脑**只写本地文件并重新生成公开文档索引，不再自动提交或推送。**推送部署**是独立按钮，由用户确认后才提交并推送当前电脑端的公开内容，再由 GitHub Actions 发布。
+- “私密随笔”连同图片只写入已被 Git 忽略的 `private-sync/`（图片存 `private-sync/images/`，正文引用改写为相对路径 `../../images/`，可在本地 Markdown 阅读器直接看图），不会进入 `public/`、公开文档、构建产物或 Git 提交。
+- 电脑 relay 终端会逐篇打印同步状态（`created/updated/unchanged/conflict/rejected`）与拒绝原因。单篇被拒时 APP 会弹出失败篇名与具体原因、在笔记列表标红「同步失败」，并在「上次结果」里保留详情；图片因丢失或超过 3MB 未上传也会明确提醒，不再静默跳过。网页同步页遇到部分失败同样会在状态栏与历史中写明失败明细。
+- 正文冲突通过排除标签的内容哈希判断；电脑原文被修改后会保留冲突副本，不会直接覆盖。
 - 配对状态和令牌哈希仅保存在 `relay/.relay/`；GitHub token 可放在 `.secrets/github.token`，也可使用系统已有 Git 凭据。
-- 仅写文件、不执行 Git：`RELAY_GIT=0 npm run sync`；只提交、不推送：`RELAY_PUSH=0 npm run sync`。
+- 禁用 Git 部署：`RELAY_GIT=0 npm run sync`；部署时只提交、不推送：`RELAY_PUSH=0 npm run sync`。
 
-同步服务测试：
+标签规则与同步服务测试：
 
 ```bash
+npm run test:android
 npm run typecheck:sync
 npm run test:sync
 ```
@@ -134,7 +147,9 @@ export default {
 - `scripts/encrypt-private.mjs`：本机私人正文与图片加密。
 - `scripts/migrate-content.mjs`：旧站公开内容同步与私人原文迁移。
 - `scripts/generate-content.mjs`：根据当前 `content/` 重新生成公开文档索引（编辑时间取 frontmatter `updated`、未提交改动的文件修改时间或 Git 最后提交时间）。
-- `src/pages/SyncPage.tsx`、`relay/`：手机配对、离线队列、局域网接收、冲突保护及 Git 提交。
+- `src/pages/SyncPage.tsx`、`relay/`：手机配对、离线队列、局域网接收、冲突保护及独立的 Git 部署。
+- `src/components/document-tags-manager.tsx`：配对后的 Web 文档 ID 与标签管理。
+- `android/`：森记原生 Android APP、图标资源与免 Gradle 构建脚本。
 - `scripts/verify.mjs`：完整浏览器验收。
 - `DESIGN.md`：正式上线与安全部署方案。
 - `CREDITS.md`：图片、字体和图标来源。

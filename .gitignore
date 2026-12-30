@@ -29,6 +29,13 @@ relay/.relay/
 private-sync/
 .reference-uaoui/
 
+# Local reference copies and Android build/signing outputs
+.reference/
+android/build/
+android/signing/
+android/*.apk
+android/*.idsig
+
 # Local browser acceptance: contains private journal titles and unlocked screenshots
 scripts/verify.mjs
 verification/
